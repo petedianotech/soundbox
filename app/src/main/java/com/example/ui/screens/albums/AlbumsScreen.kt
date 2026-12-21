@@ -13,6 +13,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Album
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -30,8 +31,11 @@ import com.example.R
 import com.example.data.model.Song
 import com.example.ui.components.ArtworkThumbnail
 import com.example.ui.components.EmptyPlaceholder
+import com.example.ui.components.GlassCard
+import com.example.ui.components.GlassPillButton
 import com.example.ui.components.SongOptionsBottomSheet
 import com.example.ui.components.TrackRow
+import com.example.ui.theme.SoundboxButtonShapes
 import com.example.ui.theme.SoundboxTheme
 import com.example.ui.viewmodel.MusicViewModel
 
@@ -58,8 +62,8 @@ fun AlbumsScreen(
                 }
             } else {
                 EmptyPlaceholder(
-                    title = "No Albums Found",
-                    subtitle = "Albums will appear once your music library is scanned.",
+                    title = "No albums found",
+                    subtitle = "Albums will show up after scanning your music.",
                     icon = Icons.Default.Album,
                     actionText = "Scan Now",
                     onActionClick = { viewModel.scanStorage() }
@@ -67,39 +71,32 @@ fun AlbumsScreen(
             }
         } else {
             LazyVerticalGrid(
-                columns = GridCells.Adaptive(minSize = 155.dp),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 100.dp),
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
+                columns = GridCells.Adaptive(minSize = 156.dp),
+                contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 112.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.fillMaxSize()
             ) {
                 items(albumMap.keys.toList()) { albumName ->
                     val songsInAlbum = albumMap[albumName] ?: emptyList()
                     val firstSong = songsInAlbum.firstOrNull()
-                    val artistName = firstSong?.artist?.takeIf { it.isNotBlank() && !it.equals("<unknown>", ignoreCase = true) } ?: "Unknown Artist"
+                    val artistName = firstSong?.artist?.takeIf {
+                        it.isNotBlank() && !it.equals("<unknown>", ignoreCase = true)
+                    } ?: "Unknown Artist"
                     val trackCount = songsInAlbum.size
 
-                    Card(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(18.dp))
-                            .clickable { selectedAlbum = albumName },
-                        shape = RoundedCornerShape(18.dp),
-                        colors = CardDefaults.cardColors(
-                            containerColor = colors.surfaceElevated
-                        ),
-                        border = androidx.compose.foundation.BorderStroke(0.5.dp, colors.borderSubtle),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                    GlassCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = SoundboxButtonShapes.GlassCard,
+                        onClick = { selectedAlbum = albumName },
+                        contentPadding = PaddingValues(10.dp)
                     ) {
-                        Column(
-                            modifier = Modifier.padding(10.dp),
-                            horizontalAlignment = Alignment.Start
-                        ) {
+                        Column(horizontalAlignment = Alignment.Start) {
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .aspectRatio(1f)
-                                    .clip(RoundedCornerShape(14.dp))
+                                    .clip(RoundedCornerShape(16.dp))
                             ) {
                                 ArtworkThumbnail(
                                     songId = firstSong?.id,
@@ -111,89 +108,73 @@ fun AlbumsScreen(
                                     modifier = Modifier.fillMaxSize(),
                                     size = 160f
                                 )
-
-                                // Soft vinyl studio vignette for luxury audiophile sheen
                                 Box(
                                     modifier = Modifier
                                         .fillMaxSize()
                                         .background(
                                             Brush.verticalGradient(
-                                                colors = listOf(
-                                                    Color.Transparent,
-                                                    Color.Black.copy(alpha = 0.35f)
-                                                )
+                                                listOf(Color.Transparent, Color.Black.copy(alpha = 0.36f))
                                             )
                                         )
                                 )
-
-                                // Floating track count glass pill
                                 Surface(
-                                    modifier = Modifier
-                                        .align(Alignment.TopEnd)
-                                        .padding(7.dp),
-                                    shape = RoundedCornerShape(8.dp),
-                                    color = Color.Black.copy(alpha = 0.55f)
+                                    modifier = Modifier.align(Alignment.TopEnd).padding(8.dp),
+                                    shape = CircleShape,
+                                    color = Color(0x88060913),
+                                    border = androidx.compose.foundation.BorderStroke(0.6.dp, Color(0x40E0F2FE))
                                 ) {
                                     Text(
                                         text = if (trackCount == 1) "1 song" else "$trackCount songs",
                                         style = MaterialTheme.typography.labelSmall.copy(
-                                            fontSize = 9.sp,
-                                            fontWeight = FontWeight.Bold
+                                            fontSize = 9.5.sp,
+                                            fontWeight = FontWeight.SemiBold
                                         ),
                                         color = Color.White,
-                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                                     )
                                 }
-
-                                // Quick Play floating FAB on album cover
-                                Surface(
-                                    onClick = {
-                                        if (songsInAlbum.isNotEmpty()) {
-                                            viewModel.playSong(songsInAlbum.first(), songsInAlbum)
-                                            onSongSelected(songsInAlbum.first())
-                                        }
-                                    },
+                                Box(
                                     modifier = Modifier
                                         .align(Alignment.BottomEnd)
-                                        .padding(8.dp)
-                                        .size(34.dp),
-                                    shape = CircleShape,
-                                    color = colors.accentCyan,
-                                    shadowElevation = 4.dp
-                                ) {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        Icon(
-                                            painter = painterResource(R.drawable.ic_sb_play),
-                                            contentDescription = "Play Album",
-                                            tint = Color.Black,
-                                            modifier = Modifier.size(18.dp)
+                                        .padding(6.dp)
+                                        .size(38.dp)
+                                        .clip(CircleShape)
+                                        .background(
+                                            Brush.linearGradient(listOf(colors.accentCyan, colors.accentIndigo))
                                         )
-                                    }
+                                        .border(0.8.dp, Color(0x66FFFFFF), CircleShape)
+                                        .clickable {
+                                            if (songsInAlbum.isNotEmpty()) {
+                                                viewModel.playSong(songsInAlbum.first(), songsInAlbum)
+                                                onSongSelected(songsInAlbum.first())
+                                            }
+                                        },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        painter = painterResource(R.drawable.ic_sb_play),
+                                        contentDescription = "Play album",
+                                        tint = if (colors.isDark) Color(0xFF041423) else Color.White,
+                                        modifier = Modifier.size(18.dp)
+                                    )
                                 }
                             }
-
                             Spacer(modifier = Modifier.height(10.dp))
-
                             Text(
                                 text = albumName,
                                 style = MaterialTheme.typography.titleMedium.copy(
                                     fontWeight = FontWeight.Bold,
-                                    fontSize = 14.5.sp,
-                                    letterSpacing = 0.1.sp
+                                    fontSize = 14.5.sp
                                 ),
                                 color = colors.textPrimary,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
-
                             Spacer(modifier = Modifier.height(2.dp))
-
                             Text(
                                 text = artistName,
-                                style = MaterialTheme.typography.bodySmall.copy(
-                                    color = colors.textSecondary,
-                                    fontSize = 12.sp
-                                ),
+                                style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
+                                color = colors.textSecondary,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -203,23 +184,17 @@ fun AlbumsScreen(
             }
         }
 
-        // Expanded album track detail drawer sheet
         if (selectedAlbum != null) {
             val firstSong = albumSongs.firstOrNull()
             ModalBottomSheet(
                 onDismissRequest = { selectedAlbum = null },
                 sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-                containerColor = colors.surface
+                containerColor = colors.dialogBackground,
+                shape = SoundboxButtonShapes.GlassSheet
             ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 32.dp)
-                ) {
+                Column(modifier = Modifier.fillMaxWidth().padding(bottom = 28.dp)) {
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 20.dp, vertical = 14.dp),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         ArtworkThumbnail(
@@ -228,61 +203,47 @@ fun AlbumsScreen(
                             artist = firstSong?.artist ?: "",
                             genre = firstSong?.genre ?: "",
                             path = firstSong?.path ?: "",
-                            size = 72f,
-                            modifier = Modifier
-                                .size(72.dp)
-                                .clip(RoundedCornerShape(14.dp))
+                            size = 72f
                         )
                         Spacer(modifier = Modifier.width(16.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = selectedAlbum!!,
-                                style = MaterialTheme.typography.titleLarge.copy(
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 18.sp
-                                ),
+                                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                                 color = colors.textPrimary,
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis
                             )
-                            Spacer(modifier = Modifier.height(2.dp))
-                            val sheetArtist = firstSong?.artist?.takeIf { it.isNotBlank() && !it.equals("<unknown>", ignoreCase = true) } ?: "Unknown Artist"
+                            val sheetArtist = firstSong?.artist?.takeIf {
+                                it.isNotBlank() && !it.equals("<unknown>", ignoreCase = true)
+                            } ?: "Unknown Artist"
                             Text(
-                                text = "$sheetArtist • ${albumSongs.size} tracks",
-                                style = MaterialTheme.typography.bodyMedium.copy(
-                                    color = colors.textSecondary
-                                )
+                                text = "$sheetArtist • ${albumSongs.size} songs",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = colors.textSecondary
                             )
                         }
                     }
 
-                    // Quick Action Buttons (Play All & Shuffle)
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 20.dp, vertical = 6.dp),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Button(
+                        GlassPillButton(
+                            text = "Play all",
+                            icon = Icons.Default.PlayArrow,
                             onClick = {
                                 if (albumSongs.isNotEmpty()) {
                                     viewModel.playSong(albumSongs.first(), albumSongs)
                                     selectedAlbum = null
                                 }
                             },
-                            modifier = Modifier.weight(1f),
-                            shape = com.example.ui.theme.SoundboxButtonShapes.StandardAction,
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = colors.accentCyan,
-                                contentColor = Color.Black
-                            )
-                        ) {
-                            Icon(painter = painterResource(R.drawable.ic_sb_play), contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text("Play all", fontWeight = FontWeight.Bold)
-                        }
-
-                        OutlinedButton(
+                            modifier = Modifier.weight(1f)
+                        )
+                        GlassPillButton(
+                            text = "Shuffle",
+                            icon = Icons.Default.Shuffle,
+                            filled = false,
                             onClick = {
                                 if (albumSongs.isNotEmpty()) {
                                     val shuffled = albumSongs.shuffled()
@@ -290,27 +251,12 @@ fun AlbumsScreen(
                                     selectedAlbum = null
                                 }
                             },
-                            modifier = Modifier.weight(1f),
-                            shape = com.example.ui.theme.SoundboxButtonShapes.StandardAction,
-                            border = androidx.compose.foundation.BorderStroke(1.dp, colors.borderSubtle),
-                            colors = ButtonDefaults.outlinedButtonColors(
-                                contentColor = colors.textPrimary
-                            )
-                        ) {
-                            Icon(Icons.Default.Shuffle, contentDescription = null, modifier = Modifier.size(18.dp), tint = colors.accentCyan)
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text("Shuffle", fontWeight = FontWeight.SemiBold)
-                        }
+                            modifier = Modifier.weight(1f)
+                        )
                     }
 
-                    Spacer(modifier = Modifier.height(8.dp))
-                    HorizontalDivider(color = colors.borderSubtle, modifier = Modifier.padding(horizontal = 20.dp))
-
-                    LazyColumn(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .weight(1f, fill = false)
-                    ) {
+                    Spacer(modifier = Modifier.height(10.dp))
+                    LazyColumn(modifier = Modifier.fillMaxWidth().weight(1f, fill = false)) {
                         items(albumSongs) { song ->
                             TrackRow(
                                 song = song,

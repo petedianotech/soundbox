@@ -40,6 +40,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.ui.components.GlassBackground
+import com.example.ui.components.GlassIconButton
 import com.example.ui.components.poweramp.PowerampRotaryKnob
 import com.example.ui.theme.Poweramp_Amber
 import com.example.ui.theme.Poweramp_Cyan
@@ -121,119 +123,117 @@ fun PowerampEqualizerScreen(
 
     val colors = SoundboxTheme.colors
 
-    Scaffold(
-        containerColor = colors.background,
-        topBar = {
-            TopAppBar(
-                title = {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Text(
-                            text = "EQUALIZER & DSP",
-                            style = MaterialTheme.typography.titleMedium.copy(
-                                fontWeight = FontWeight.Black,
-                                letterSpacing = 1.5.sp,
-                                
-                            ),
-                            color = if (equalizerEnabled) colors.accentCyan else colors.textPrimary
-                        )
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(4.dp))
-                                .background(colors.accentCyan.copy(alpha = 0.15f))
-                                .border(1.dp, colors.accentCyan.copy(alpha = 0.4f), RoundedCornerShape(4.dp))
-                                .padding(horizontal = 6.dp, vertical = 2.dp)
-                        ) {
-                            Text(
-                                text = if (hwBands > 0) "HW $hwBands-BAND" else "32-BIT FLOAT",
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 8.sp,
-                                    
-                                ),
-                                color = colors.accentCyan
-                            )
-                        }
-                    }
-                },
-                navigationIcon = {
-                    Surface(
-                        onClick = onNavigateBack,
-                        shape = com.example.ui.theme.SoundboxButtonShapes.CompactIcon,
-                        color = colors.surfaceElevated,
-                        border = androidx.compose.foundation.BorderStroke(0.5.dp, colors.borderSubtle),
-                        modifier = Modifier.padding(start = 12.dp).size(36.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = colors.textPrimary, modifier = Modifier.size(18.dp))
-                        }
-                    }
-                },
-                actions = {
-                    // Reset to Flat button
-                    Surface(
-                        onClick = { viewModel.resetEqualizerToFlat() },
-                        shape = com.example.ui.theme.SoundboxButtonShapes.SmallAction,
-                        color = colors.accentAmber.copy(alpha = 0.12f),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, colors.accentAmber.copy(alpha = 0.35f)),
-                        modifier = Modifier.padding(end = 8.dp)
-                    ) {
+    GlassBackground(modifier = Modifier.fillMaxSize()) {
+        Scaffold(
+            containerColor = Color.Transparent,
+            topBar = {
+                TopAppBar(
+                    title = {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Icon(Icons.Default.RestartAlt, contentDescription = null, tint = colors.accentAmber, modifier = Modifier.size(15.dp))
-                            Spacer(Modifier.width(4.dp))
                             Text(
-                                text = "FLAT",
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 11.sp
+                                text = "Equalizer",
+                                style = MaterialTheme.typography.titleLarge.copy(
+                                    fontWeight = FontWeight.Bold
                                 ),
-                                color = colors.accentAmber
+                                color = if (equalizerEnabled) colors.accentCyan else colors.textPrimary
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .clip(CircleShape)
+                                    .background(colors.accentCyan.copy(alpha = 0.16f))
+                                    .border(0.8.dp, colors.accentCyan.copy(alpha = 0.45f), CircleShape)
+                                    .padding(horizontal = 8.dp, vertical = 3.dp)
+                            ) {
+                                Text(
+                                    text = if (hwBands > 0) "$hwBands-band" else "32-bit",
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 10.sp
+                                    ),
+                                    color = colors.accentCyan
+                                )
+                            }
+                        }
+                    },
+                    navigationIcon = {
+                        GlassIconButton(
+                            onClick = onNavigateBack,
+                            modifier = Modifier.padding(start = 6.dp)
+                        ) {
+                            Icon(
+                                Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = "Back",
+                                tint = colors.textPrimary,
+                                modifier = Modifier.size(19.dp)
                             )
                         }
-                    }
+                    },
+                    actions = {
+                        // Reset to Flat pill button
+                        Surface(
+                            onClick = { viewModel.resetEqualizerToFlat() },
+                            shape = CircleShape,
+                            color = colors.accentIndigo.copy(alpha = 0.18f),
+                            border = androidx.compose.foundation.BorderStroke(0.9.dp, colors.accentIndigo.copy(alpha = 0.45f)),
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .padding(end = 6.dp)
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
+                            ) {
+                                Icon(Icons.Default.RestartAlt, contentDescription = null, tint = colors.accentIndigo, modifier = Modifier.size(15.dp))
+                                Spacer(Modifier.width(4.dp))
+                                Text(
+                                    text = "Flat",
+                                    style = MaterialTheme.typography.labelMedium.copy(
+                                        fontWeight = FontWeight.SemiBold
+                                    ),
+                                    color = colors.accentIndigo
+                                )
+                            }
+                        }
 
-                    // Master EQ Switch
-                    Switch(
-                        checked = equalizerEnabled,
-                        onCheckedChange = { viewModel.toggleEqualizer() },
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = colors.accentCyan,
-                            checkedTrackColor = colors.accentCyan.copy(alpha = 0.35f),
-                            uncheckedThumbColor = colors.textMuted,
-                            uncheckedTrackColor = colors.surfaceVariant
-                        ),
-                        modifier = Modifier.padding(end = 8.dp)
+                        // Master EQ Switch
+                        Switch(
+                            checked = equalizerEnabled,
+                            onCheckedChange = { viewModel.toggleEqualizer() },
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = colors.accentCyan,
+                                checkedTrackColor = colors.accentCyan.copy(alpha = 0.35f),
+                                uncheckedThumbColor = colors.textMuted,
+                                uncheckedTrackColor = colors.surfaceVariant
+                            ),
+                            modifier = Modifier.padding(end = 10.dp)
+                        )
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = Color.Transparent
                     )
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = colors.topBarBackground
                 )
-            )
-        }
-    ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .padding(innerPadding)
-                .fillMaxSize()
-                .background(colors.background)
-                .verticalScroll(rememberScrollState())
-        ) {
-            // Live Hardware DSP Engine Status Banner
-            Row(
+            }
+        ) { innerPadding ->
+            Column(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 4.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(if (equalizerEnabled) colors.accentCyan.copy(alpha = 0.1f) else colors.surfaceVariant)
-                    .border(1.dp, if (equalizerEnabled) colors.accentCyan.copy(alpha = 0.3f) else colors.border, RoundedCornerShape(8.dp))
-                    .padding(horizontal = 12.dp, vertical = 7.dp),
-                verticalAlignment = Alignment.CenterVertically
+                    .padding(innerPadding)
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
             ) {
+                // Live DSP Engine Status Pill Banner
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 6.dp)
+                        .clip(CircleShape)
+                        .background(if (equalizerEnabled) colors.accentCyan.copy(alpha = 0.14f) else colors.glassFill)
+                        .border(0.9.dp, if (equalizerEnabled) colors.accentCyan.copy(alpha = 0.4f) else colors.glassBorder, CircleShape)
+                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                 Box(
                     modifier = Modifier
                         .size(8.dp)
@@ -622,6 +622,7 @@ fun PowerampEqualizerScreen(
             }
 
             Spacer(modifier = Modifier.height(36.dp))
+        }
         }
     }
 }

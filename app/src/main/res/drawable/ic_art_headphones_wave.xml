@@ -5,9 +5,8 @@
     android:viewportWidth="256"
     android:viewportHeight="256">
 
-  <!-- Background Gradient -->
-  <path
-      android:pathData="M0,0h256v256h-256z">
+  <!-- Deep Midnight Ocean Glass Canvas -->
+  <path android:pathData="M0,0h256v256h-256z">
     <aapt:attr name="android:fillColor">
       <gradient
           android:startX="0"
@@ -15,104 +14,111 @@
           android:endX="256"
           android:endY="256"
           android:type="linear">
-        <item android:offset="0.0" android:color="#FF0B1522"/>
-        <item android:offset="0.5" android:color="#FF060D17"/>
-        <item android:offset="1.0" android:color="#FF03070C"/>
+        <item android:offset="0.0" android:color="#FF0C182D"/>
+        <item android:offset="0.55" android:color="#FF070E1C"/>
+        <item android:offset="1.0" android:color="#FF050814"/>
       </gradient>
     </aapt:attr>
   </path>
 
-  <!-- Ambient Blue Cyan Glow -->
-  <path
-      android:pathData="M128,128m-100,0a100,100 0 1,0 200,0a100,100 0 1,0 -200,0">
+  <!-- Ambient Cyan Glow -->
+  <path android:pathData="M128,128m-106,0a106,106 0 1,0 212,0a106,106 0 1,0 -212,0">
     <aapt:attr name="android:fillColor">
       <gradient
           android:centerX="128"
           android:centerY="128"
-          android:gradientRadius="100"
+          android:gradientRadius="106"
           android:type="radial">
-        <item android:offset="0.0" android:color="#3500E5FF"/>
-        <item android:offset="0.7" android:color="#1000B0FF"/>
+        <item android:offset="0.0" android:color="#4038BDF8"/>
+        <item android:offset="0.6" android:color="#1A818CF8"/>
         <item android:offset="1.0" android:color="#00000000"/>
       </gradient>
     </aapt:attr>
   </path>
 
-  <!-- Soundwave Frequency Field in Background -->
+  <!-- Soft Soundwave Background Arcs -->
   <path
-      android:pathData="M40,160 Q62,130 84,160 T128,160 T172,160 T216,160"
+      android:pathData="M36,162 Q60,134 84,162 T128,162 T172,162 T220,162"
       android:strokeWidth="2"
       android:fillColor="#00000000"
-      android:strokeAlpha="0.3"
-      android:strokeColor="#76FF03"/>
+      android:strokeAlpha="0.32"
+      android:strokeColor="#818CF8"/>
   <path
-      android:pathData="M40,172 Q62,148 84,172 T128,172 T172,172 T216,172"
+      android:pathData="M36,174 Q60,150 84,174 T128,174 T172,174 T220,174"
       android:strokeWidth="2"
       android:fillColor="#00000000"
-      android:strokeAlpha="0.25"
-      android:strokeColor="#00E5FF"/>
+      android:strokeAlpha="0.24"
+      android:strokeColor="#38BDF8"/>
 
-  <!-- Headband Arc -->
+  <!-- Headband Outer Glass Arc -->
   <path
-      android:pathData="M64,136 C64,74 192,74 192,136"
-      android:strokeWidth="10"
+      android:pathData="M64,138 C64,72 192,72 192,138"
+      android:strokeWidth="12"
       android:strokeLineCap="round"
       android:fillColor="#00000000"
-      android:strokeColor="#17263A"/>
+      android:strokeColor="#1E2F4D"/>
   <path
-      android:pathData="M74,130 C74,86 182,86 182,130"
+      android:pathData="M74,132 C74,84 182,84 182,132"
       android:strokeWidth="3.5"
       android:strokeLineCap="round"
-      android:fillColor="#00000000"
-      android:strokeColor="#00E5FF"/>
+      android:fillColor="#00000000">
+    <aapt:attr name="android:strokeColor">
+      <gradient
+          android:startX="74"
+          android:startY="108"
+          android:endX="182"
+          android:endY="108"
+          android:type="linear">
+        <item android:offset="0.0" android:color="#FF38BDF8"/>
+        <item android:offset="0.5" android:color="#FFE0F2FE"/>
+        <item android:offset="1.0" android:color="#FFA78BFA"/>
+      </gradient>
+    </aapt:attr>
+  </path>
 
-  <!-- Left Ear Cup Bracket -->
+  <!-- Left Ear Cup -->
   <path
-      android:pathData="M60,132 L60,150"
+      android:pathData="M58,132 L58,150"
       android:strokeWidth="5"
       android:strokeLineCap="round"
-      android:strokeColor="#00E5FF"/>
-  <!-- Left Ear Cup (Pillow Cushion) -->
+      android:strokeColor="#38BDF8"/>
   <path
-      android:pathData="M44,142 A14,24 0 0,0 72,142 A14,24 0 0,0 44,142 Z"
-      android:fillColor="#0F1F33"
+      android:pathData="M42,144 A15,26 0 0,0 72,144 A15,26 0 0,0 42,144 Z"
+      android:fillColor="#162640"
       android:strokeWidth="2.5"
-      android:strokeColor="#00E5FF"/>
-  <!-- Left Neon Accent Ring -->
+      android:strokeColor="#38BDF8"/>
   <path
-      android:pathData="M52,142 A6,14 0 0,0 64,142 A6,14 0 0,0 52,142 Z"
-      android:fillColor="#76FF03"/>
+      android:pathData="M51,144 A6,14 0 0,0 63,144 A6,14 0 0,0 51,144 Z"
+      android:fillColor="#7DD3FC"/>
 
-  <!-- Right Ear Cup Bracket -->
+  <!-- Right Ear Cup -->
   <path
-      android:pathData="M196,132 L196,150"
+      android:pathData="M198,132 L198,150"
       android:strokeWidth="5"
       android:strokeLineCap="round"
-      android:strokeColor="#00E5FF"/>
-  <!-- Right Ear Cup (Pillow Cushion) -->
+      android:strokeColor="#A78BFA"/>
   <path
-      android:pathData="M184,142 A14,24 0 0,0 212,142 A14,24 0 0,0 184,142 Z"
-      android:fillColor="#0F1F33"
+      android:pathData="M184,144 A15,26 0 0,0 214,144 A15,26 0 0,0 184,144 Z"
+      android:fillColor="#1B2142"
       android:strokeWidth="2.5"
-      android:strokeColor="#00E5FF"/>
-  <!-- Right Neon Accent Ring -->
+      android:strokeColor="#A78BFA"/>
   <path
-      android:pathData="M192,142 A6,14 0 0,0 204,142 A6,14 0 0,0 192,142 Z"
-      android:fillColor="#76FF03"/>
+      android:pathData="M193,144 A6,14 0 0,0 205,144 A6,14 0 0,0 193,144 Z"
+      android:fillColor="#C084FC"/>
 
-  <!-- Center Digital Sine Wave Visualizer -->
+  <!-- Center Acoustic Wave -->
   <path
-      android:pathData="M92,142 L98,136 L104,148 L110,126 L116,158 L122,118 L128,166 L134,118 L140,158 L146,126 L152,148 L158,136 L164,142"
-      android:strokeWidth="3.5"
+      android:pathData="M90,144 L98,137 L106,151 L114,126 L122,160 L128,118 L134,160 L142,126 L150,151 L158,137 L166,144"
+      android:strokeWidth="4"
       android:strokeLineCap="round"
       android:strokeLineJoin="round"
       android:fillColor="#00000000"
-      android:strokeColor="#00E5FF"/>
+      android:strokeColor="#E0F2FE"/>
 
-  <!-- Top Floating Hi-Res Badge -->
+  <!-- Top Pill Accent -->
   <path
-      android:pathData="M110,50 L146,50"
-      android:strokeWidth="3"
+      android:pathData="M108,52 L148,52"
+      android:strokeWidth="4"
       android:strokeLineCap="round"
-      android:strokeColor="#76FF03"/>
+      android:strokeColor="#38BDF8"/>
 </vector>

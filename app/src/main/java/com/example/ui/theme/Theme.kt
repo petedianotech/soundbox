@@ -1,16 +1,13 @@
 package com.example.ui.theme
 
-import android.os.Build
-import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
@@ -29,6 +26,14 @@ data class SoundboxSkinColors(
     val accentAmber: Color,
     val accentIndigo: Color,
     val accentLime: Color,
+    val accentViolet: Color,
+    val glassFill: Color,
+    val glassFillElevated: Color,
+    val glassBorder: Color,
+    val glassHighlight: Color,
+    val ambientOrbPrimary: Color,
+    val ambientOrbSecondary: Color,
+    val ambientOrbTertiary: Color,
     val topBarBackground: Color,
     val miniPlayerBackground: Color,
     val dialogBackground: Color
@@ -36,42 +41,58 @@ data class SoundboxSkinColors(
 
 val SoundboxDarkSkin = SoundboxSkinColors(
     isDark = true,
-    background = Color(0xFF0C1017),
-    surface = Color(0xFF131924),
-    surfaceVariant = Color(0xFF192230),
-    surfaceElevated = Color(0xFF202B3C),
-    border = Color(0xFF243044),
-    borderSubtle = Color(0xFF182232),
-    textPrimary = Color(0xFFF1F5F9),
-    textSecondary = Color(0xFF94A3B8),
-    textMuted = Color(0xFF64748B),
+    background = Color(0xFF060913),
+    surface = Color(0x8C11192E),
+    surfaceVariant = Color(0xA616213B),
+    surfaceElevated = Color(0xCC1B2744),
+    border = Color(0x38E0F2FE),
+    borderSubtle = Color(0x1FE0F2FE),
+    textPrimary = Color(0xFFF8FAFC),
+    textSecondary = Color(0xFFCBD5E1),
+    textMuted = Color(0xFF94A3B8),
     accentCyan = Color(0xFF38BDF8),
-    accentAmber = Color(0xFFF59E0B),
+    accentAmber = Color(0xFF818CF8),
     accentIndigo = Color(0xFF818CF8),
     accentLime = Color(0xFF818CF8),
-    topBarBackground = Color(0xFF0C1017),
-    miniPlayerBackground = Color(0xFF131924),
-    dialogBackground = Color(0xFF192230)
+    accentViolet = Color(0xFFA78BFA),
+    glassFill = Color(0x20FFFFFF),
+    glassFillElevated = Color(0x2EFFFFFF),
+    glassBorder = Color(0x38E0F2FE),
+    glassHighlight = Color(0x4DFFFFFF),
+    ambientOrbPrimary = Color(0x3D38BDF8),
+    ambientOrbSecondary = Color(0x38818CF8),
+    ambientOrbTertiary = Color(0x2DA78BFA),
+    topBarBackground = Color(0x00060913),
+    miniPlayerBackground = Color(0xC7131D36),
+    dialogBackground = Color(0xEB111A30)
 )
 
 val SoundboxLightSkin = SoundboxSkinColors(
     isDark = false,
-    background = Color(0xFFF8FAFC),
-    surface = Color(0xFFFFFFFF),
-    surfaceVariant = Color(0xFFF1F5F9),
-    surfaceElevated = Color(0xFFFFFFFF),
-    border = Color(0xFFE2E8F0),
-    borderSubtle = Color(0xFFEDF2F7),
+    background = Color(0xFFEEF4FC),
+    surface = Color(0xA6FFFFFF),
+    surfaceVariant = Color(0xB8E2ECFA),
+    surfaceElevated = Color(0xD9FFFFFF),
+    border = Color(0x80FFFFFF),
+    borderSubtle = Color(0x4D94A3B8),
     textPrimary = Color(0xFF0F172A),
-    textSecondary = Color(0xFF475569),
+    textSecondary = Color(0xFF334155),
     textMuted = Color(0xFF64748B),
-    accentCyan = Color(0xFF1D4ED8),
-    accentAmber = Color(0xFFD97706),
+    accentCyan = Color(0xFF0284C7),
+    accentAmber = Color(0xFF4F46E5),
     accentIndigo = Color(0xFF4F46E5),
     accentLime = Color(0xFF4F46E5),
-    topBarBackground = Color(0xFFF8FAFC),
-    miniPlayerBackground = Color(0xFFFFFFFF),
-    dialogBackground = Color(0xFFFFFFFF)
+    accentViolet = Color(0xFF7C3AED),
+    glassFill = Color(0x8CFFFFFF),
+    glassFillElevated = Color(0xBAFFFFFF),
+    glassBorder = Color(0xCCFFFFFF),
+    glassHighlight = Color(0xFFFFFFFF),
+    ambientOrbPrimary = Color(0x3838BDF8),
+    ambientOrbSecondary = Color(0x2E818CF8),
+    ambientOrbTertiary = Color(0x29A78BFA),
+    topBarBackground = Color(0x00EEF4FC),
+    miniPlayerBackground = Color(0xD9FFFFFF),
+    dialogBackground = Color(0xF5F8FAFC)
 )
 
 val LocalSoundboxSkin = staticCompositionLocalOf { SoundboxDarkSkin }
@@ -83,50 +104,47 @@ object SoundboxTheme {
 }
 
 private val LightColors = lightColorScheme(
-    primary = Color(0xFF1D4ED8),
-    onPrimary = Color(0xFFFFFFFF),
-    primaryContainer = Color(0xFFDBEAFE),
-    onPrimaryContainer = Color(0xFF1E3A8A),
-    secondary = Color(0xFF475569),
-    onSecondary = Color(0xFFFFFFFF),
-    secondaryContainer = Color(0xFFE2E8F0),
-    onSecondaryContainer = Color(0xFF1E293B),
-    tertiary = Color(0xFF0D9488),
-    onTertiary = Color(0xFFFFFFFF),
-    background = Color(0xFFF8FAFC),
-    onBackground = Color(0xFF0F172A),
-    surface = Color(0xFFFFFFFF),
-    onSurface = Color(0xFF0F172A),
-    surfaceVariant = Color(0xFFF1F5F9),
-    onSurfaceVariant = Color(0xFF475569),
-    outline = Color(0xFFCBD5E1),
-    outlineVariant = Color(0xFFE2E8F0)
+    primary = md_theme_light_primary,
+    onPrimary = md_theme_light_onPrimary,
+    primaryContainer = md_theme_light_primaryContainer,
+    onPrimaryContainer = md_theme_light_onPrimaryContainer,
+    secondary = md_theme_light_secondary,
+    onSecondary = md_theme_light_onSecondary,
+    secondaryContainer = md_theme_light_secondaryContainer,
+    onSecondaryContainer = md_theme_light_onSecondaryContainer,
+    tertiary = md_theme_light_tertiary,
+    onTertiary = md_theme_light_onTertiary,
+    background = md_theme_light_background,
+    onBackground = md_theme_light_onBackground,
+    surface = md_theme_light_surface,
+    onSurface = md_theme_light_onSurface,
+    surfaceVariant = md_theme_light_surfaceVariant,
+    onSurfaceVariant = md_theme_light_onSurfaceVariant,
+    outline = md_theme_light_outline,
+    outlineVariant = md_theme_light_outlineVariant
 )
 
 private val DarkColors = darkColorScheme(
-    primary = Color(0xFF38BDF8),
-    onPrimary = Color(0xFF082F49),
-    primaryContainer = Color(0xFF0369A1),
-    onPrimaryContainer = Color(0xFFE0F2FE),
-    secondary = Color(0xFF94A3B8),
-    onSecondary = Color(0xFF0F172A),
-    secondaryContainer = Color(0xFF334155),
-    onSecondaryContainer = Color(0xFFE2E8F0),
-    tertiary = Color(0xFF10B981),
-    onTertiary = Color(0xFF022C22),
-    background = Color(0xFF0C1017),
-    onBackground = Color(0xFFF1F5F9),
-    surface = Color(0xFF111722),
-    onSurface = Color(0xFFF1F5F9),
-    surfaceVariant = Color(0xFF182232),
-    onSurfaceVariant = Color(0xFF94A3B8),
-    outline = Color(0xFF26354A),
-    outlineVariant = Color(0xFF1A2536)
+    primary = md_theme_dark_primary,
+    onPrimary = md_theme_dark_onPrimary,
+    primaryContainer = md_theme_dark_primaryContainer,
+    onPrimaryContainer = md_theme_dark_onPrimaryContainer,
+    secondary = md_theme_dark_secondary,
+    onSecondary = md_theme_dark_onSecondary,
+    secondaryContainer = md_theme_dark_secondaryContainer,
+    onSecondaryContainer = md_theme_dark_onSecondaryContainer,
+    tertiary = md_theme_dark_tertiary,
+    onTertiary = md_theme_dark_onTertiary,
+    background = md_theme_dark_background,
+    onBackground = md_theme_dark_onBackground,
+    surface = md_theme_dark_surface,
+    onSurface = md_theme_dark_onSurface,
+    surfaceVariant = md_theme_dark_surfaceVariant,
+    onSurfaceVariant = md_theme_dark_onSurfaceVariant,
+    outline = md_theme_dark_outline,
+    outlineVariant = md_theme_dark_outlineVariant
 )
 
-/**
- * Centralized, reusable Soundbox Design System Tokens.
- */
 object SoundboxDesignTokens {
     object Spacing {
         val xs = 4.dp
@@ -138,11 +156,11 @@ object SoundboxDesignTokens {
     }
 
     object Heights {
-        val miniPlayer = 64.dp
+        val miniPlayer = 68.dp
         val buttonStandard = 48.dp
-        val buttonCompact = 36.dp
+        val buttonCompact = 40.dp
         val searchField = 52.dp
-        val songRow = 68.dp
+        val songRow = 72.dp
         val topAppBar = 64.dp
     }
 
@@ -164,36 +182,34 @@ object SoundboxDesignTokens {
 
     object Animations {
         const val fast = 150
-        const val normal = 300
+        const val normal = 280
         const val slow = 500
     }
 }
 
 /**
- * Centralized, reusable Soundbox Action Button Shape System.
- * Adheres to Soundbox global button hierarchy:
- * - Small action buttons: 12dp corner radius.
- * - Compact icon action buttons: 14dp corner radius.
- * - Standard action buttons: 16dp corner radius.
- * - Large action buttons: 20dp corner radius.
- * - Prominent playback buttons: 24dp corner radius.
- * - Circular controls: CircleShape.
+ * Centralized Pill-Shaped Action Button System across all Soundbox screens.
+ * Every button uses consistent full-pill geometry while glass cards use soft 20-28dp corners.
  */
 object SoundboxButtonShapes {
-    val SmallAction = androidx.compose.foundation.shape.RoundedCornerShape(12.dp)
-    val CompactIcon = androidx.compose.foundation.shape.RoundedCornerShape(14.dp)
-    val StandardAction = androidx.compose.foundation.shape.RoundedCornerShape(16.dp)
-    val LargeAction = androidx.compose.foundation.shape.RoundedCornerShape(20.dp)
-    val ProminentPlayback = androidx.compose.foundation.shape.RoundedCornerShape(24.dp)
-    val CircularAction = androidx.compose.foundation.shape.CircleShape
+    val Pill = CircleShape
+    val SmallAction = CircleShape
+    val CompactIcon = CircleShape
+    val StandardAction = CircleShape
+    val LargeAction = CircleShape
+    val ProminentPlayback = CircleShape
+    val CircularAction = CircleShape
+    val GlassCard = RoundedCornerShape(22.dp)
+    val GlassCardLarge = RoundedCornerShape(28.dp)
+    val GlassSheet = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp)
 }
 
 val SamsungOneUiShapes = androidx.compose.material3.Shapes(
-    extraSmall = androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
-    small = SoundboxButtonShapes.SmallAction,        // 12dp
-    medium = SoundboxButtonShapes.StandardAction,   // 16dp
-    large = SoundboxButtonShapes.LargeAction,       // 20dp
-    extraLarge = SoundboxButtonShapes.ProminentPlayback // 24dp
+    extraSmall = RoundedCornerShape(12.dp),
+    small = RoundedCornerShape(16.dp),
+    medium = RoundedCornerShape(22.dp),
+    large = RoundedCornerShape(28.dp),
+    extraLarge = CircleShape
 )
 
 val CircularPillShapes = SamsungOneUiShapes

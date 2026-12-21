@@ -30,7 +30,7 @@ class MusicViewModel(application: Application) : AndroidViewModel(application) {
     private val repository = MusicRepository.getInstance(application)
     private val playbackManager = PlaybackManager.getInstance(application)
     
-    val settingsManager = SettingsManager(application)
+    val settingsManager = SettingsManager.getInstance(application)
 
     // Scoped Storage IntentSender flows for system deletion and write consent dialogs
     private val _pendingDeleteSender = MutableStateFlow<IntentSender?>(null)
@@ -82,11 +82,17 @@ class MusicViewModel(application: Application) : AndroidViewModel(application) {
     val equalizerHardwareBands: StateFlow<Int> = playbackManager.equalizerHardwareBands
     val equalizerStatus: StateFlow<String> = playbackManager.equalizerStatus
 
-    // Gapless Playback
+    // Gapless Playback & Dual-Player Crossfade (0–12s)
     val gaplessPlayback: StateFlow<Boolean> = settingsManager.gaplessPlayback
+    val crossfadeDurationSec: StateFlow<Int> = settingsManager.crossfadeDurationSec
+    val isCrossfadeActive: StateFlow<Boolean> = playbackManager.isCrossfadeActive
 
     fun setGaplessPlayback(enabled: Boolean) {
         settingsManager.setGaplessPlayback(enabled)
+    }
+
+    fun setCrossfadeDurationSec(seconds: Int) {
+        settingsManager.setCrossfadeDurationSec(seconds)
     }
 
     // Scanning states & silent notification
@@ -352,9 +358,9 @@ class MusicViewModel(application: Application) : AndroidViewModel(application) {
         // 10. Auto-created Genre Smart Playlists for all detected genres
         val genreGroups = all.groupBy { it.genre }.filter { it.key.isNotBlank() && !it.key.equals("Unknown", ignoreCase = true) && !it.key.equals("Music", ignoreCase = true) }
         val genrePalette = listOf(
-            Color(0xFFE91E63), Color(0xFF9C27B0), Color(0xFF673AB7),
-            Color(0xFF3F51B5), Color(0xFF2196F3), Color(0xFF009688),
-            Color(0xFF4CAF50), Color(0xFFFF5722), Color(0xFF795548)
+            Color(0xFF38BDF8), Color(0xFF818CF8), Color(0xFFA78BFA),
+            Color(0xFF6366F1), Color(0xFF0EA5E9), Color(0xFF7DD3FC),
+            Color(0xFFC084FC), Color(0xFF60A5FA), Color(0xFF93C5FD)
         )
         var colorIdx = 0
         genreGroups.forEach { (genreName, genreSongs) ->

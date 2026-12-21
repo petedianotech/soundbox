@@ -1,10 +1,10 @@
 package com.example.ui.screens.settings
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.*
@@ -12,11 +12,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.ui.components.GlassCard
+import com.example.ui.theme.SoundboxButtonShapes
 import com.example.ui.theme.SoundboxTheme
 
 @Composable
@@ -29,29 +32,27 @@ fun SettingsSection(
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            modifier = Modifier.padding(start = 6.dp, bottom = 8.dp)
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.padding(start = 8.dp, bottom = 8.dp)
         ) {
             Icon(
                 imageVector = sectionIcon,
                 contentDescription = null,
                 tint = colors.accentCyan,
-                modifier = Modifier.size(14.dp)
+                modifier = Modifier.size(15.dp)
             )
             Text(
                 text = title,
-                style = MaterialTheme.typography.titleSmall.copy(
+                style = MaterialTheme.typography.labelLarge.copy(
                     fontWeight = FontWeight.SemiBold,
-                    fontSize = 13.sp
+                    letterSpacing = 0.2.sp
                 ),
                 color = colors.textSecondary
             )
         }
-        Surface(
+        GlassCard(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(20.dp),
-            color = colors.surface,
-            border = androidx.compose.foundation.BorderStroke(0.5.dp, colors.borderSubtle)
+            shape = SoundboxButtonShapes.GlassCardLarge
         ) {
             Column(content = content)
         }
@@ -61,9 +62,9 @@ fun SettingsSection(
 @Composable
 fun SettingsDivider() {
     HorizontalDivider(
-        color = SoundboxTheme.colors.borderSubtle,
-        thickness = 1.dp,
-        modifier = Modifier.padding(horizontal = 14.dp)
+        color = SoundboxTheme.colors.glassBorder.copy(alpha = 0.3f),
+        thickness = 0.7.dp,
+        modifier = Modifier.padding(horizontal = 16.dp)
     )
 }
 
@@ -85,16 +86,29 @@ fun SettingsToggleRow(
     ) {
         Box(
             modifier = Modifier
-                .size(36.dp)
+                .size(40.dp)
                 .clip(CircleShape)
-                .background(colors.surfaceElevated),
+                .background(
+                    if (checked) {
+                        Brush.linearGradient(
+                            listOf(colors.accentCyan.copy(alpha = 0.28f), colors.accentIndigo.copy(alpha = 0.20f))
+                        )
+                    } else {
+                        Brush.linearGradient(listOf(Color(0x20FFFFFF), Color(0x0EFFFFFF)))
+                    }
+                )
+                .border(
+                    0.8.dp,
+                    if (checked) colors.accentCyan.copy(alpha = 0.55f) else colors.glassBorder.copy(alpha = 0.4f),
+                    CircleShape
+                ),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = if (checked) colors.accentCyan else colors.textSecondary,
-                modifier = Modifier.size(18.dp)
+                tint = if (checked) colors.accentCyan else colors.textMuted,
+                modifier = Modifier.size(19.dp)
             )
         }
 
@@ -103,7 +117,7 @@ fun SettingsToggleRow(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
                 color = colors.textPrimary
             )
             if (!subtitle.isNullOrBlank()) {
@@ -122,10 +136,12 @@ fun SettingsToggleRow(
             checked = checked,
             onCheckedChange = onCheckedChange,
             colors = SwitchDefaults.colors(
-                checkedThumbColor = Color.Black,
+                checkedThumbColor = if (colors.isDark) Color(0xFF041423) else Color.White,
                 checkedTrackColor = colors.accentCyan,
+                checkedBorderColor = Color.Transparent,
                 uncheckedThumbColor = colors.textSecondary,
-                uncheckedTrackColor = colors.surfaceElevated
+                uncheckedTrackColor = colors.surfaceElevated,
+                uncheckedBorderColor = colors.glassBorder
             )
         )
     }
@@ -141,6 +157,7 @@ fun SettingsCardRow(
     onClick: () -> Unit
 ) {
     val colors = SoundboxTheme.colors
+    val effectiveBadgeColor = if (badgeColor != Color.Unspecified) badgeColor else colors.accentCyan
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -150,16 +167,21 @@ fun SettingsCardRow(
     ) {
         Box(
             modifier = Modifier
-                .size(36.dp)
+                .size(40.dp)
                 .clip(CircleShape)
-                .background(colors.surfaceElevated),
+                .background(
+                    Brush.linearGradient(
+                        listOf(colors.accentCyan.copy(alpha = 0.20f), colors.accentIndigo.copy(alpha = 0.14f))
+                    )
+                )
+                .border(0.8.dp, colors.glassBorder.copy(alpha = 0.55f), CircleShape),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
                 tint = colors.accentCyan,
-                modifier = Modifier.size(18.dp)
+                modifier = Modifier.size(19.dp)
             )
         }
 
@@ -168,7 +190,7 @@ fun SettingsCardRow(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
                 color = colors.textPrimary
             )
             if (!subtitle.isNullOrBlank()) {
@@ -182,17 +204,19 @@ fun SettingsCardRow(
         }
 
         if (!badge.isNullOrBlank()) {
-            Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = if (badgeColor != Color.Unspecified) badgeColor.copy(alpha = 0.2f) else colors.surfaceElevated,
-                modifier = Modifier.padding(horizontal = 6.dp)
+            Box(
+                modifier = Modifier
+                    .padding(horizontal = 6.dp)
+                    .clip(SoundboxButtonShapes.Pill)
+                    .background(effectiveBadgeColor.copy(alpha = 0.20f), SoundboxButtonShapes.Pill)
+                    .border(0.7.dp, effectiveBadgeColor.copy(alpha = 0.55f), SoundboxButtonShapes.Pill)
+                    .padding(horizontal = 10.dp, vertical = 4.dp)
             ) {
                 Text(
                     text = badge,
-                    color = if (badgeColor != Color.Unspecified) badgeColor else colors.accentCyan,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                    color = effectiveBadgeColor,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold
                 )
             }
         }
@@ -200,7 +224,7 @@ fun SettingsCardRow(
         Icon(
             imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
             contentDescription = null,
-            tint = colors.textSecondary.copy(alpha = 0.6f),
+            tint = colors.textMuted,
             modifier = Modifier.size(20.dp)
         )
     }

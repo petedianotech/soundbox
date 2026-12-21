@@ -1,7 +1,6 @@
 package com.example.player
 
 import android.bluetooth.BluetoothA2dp
-import android.bluetooth.BluetoothDevice
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -36,6 +35,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -44,10 +44,14 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.util.Timer
 import java.util.TimerTask
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 
 /**
- * Production-ready PlaybackManager with rock-solid ExoPlayer stability,
- * robust MediaStore URI resolution, protected AudioEffects, and MediaSession integration.
+ * Production-ready PlaybackManager with dual-player equal-power crossfade (0-12s),
+ * resilient audio focus handling, smart error recovery, batched stats writes,
+ * protected AudioEffects, and rock-solid background MediaSession integration.
  */
 class PlaybackManager private constructor(private val context: Context) {
 
@@ -55,18 +59,18 @@ class PlaybackManager private constructor(private val context: Context) {
     private val mainScope = CoroutineScope(Dispatchers.Main + SupervisorJob())
     private val settingsManager = SettingsManager.getInstance(context)
 
-    private val loadControl = DefaultLoadControl.Builder()
+    private fun createLoadControl() = DefaultLoadControl.Builder()
         .setBufferDurationsMs(
             15_000, // 15s min buffer
             30_000, // 30s max buffer
-            500,    // 500ms initial buffer for instant playback start!
+            500,    // 500ms initial buffer for instant start
             1_000   // 1s buffer after rebuffer
         )
         .setPrioritizeTimeOverSizeThresholds(true)
         .build()
 
-    private val playerInstance: ExoPlayer = ExoPlayer.Builder(context)
-        .setLoadControl(loadControl)
+    private fun buildExoPlayer(): ExoPlayer = ExoPlayer.Builder(context)
+        .setLoadControl(createLoadControl())
         .setAudioAttributes(
             AudioAttributes.Builder()
                 .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
@@ -78,29 +82,72 @@ class PlaybackManager private constructor(private val context: Context) {
         .setWakeMode(C.WAKE_MODE_LOCAL)
         .build()
 
-    val player: ExoPlayer get() = playerInstance
-    val activePlayer: ExoPlayer get() = playerInstance
-    val standbyPlayer: ExoPlayer get() = playerInstance
-    val fadePlayer: ExoPlayer get() = playerInstance
+    private val playerA: ExoPlayer = buildExoPlayer()
+    private val playerB: ExoPlayer = buildExoPlayer()
+
+    @Volatile
+    private var activePlayerRef: ExoPlayer = playerA
+    private val standbyPlayerRef: ExoPlayer
+        get() = if (activePlayerRef === playerA) playerB else playerA
+
+    val player: ExoPlayer get() = activePlayerRef
+    val activePlayer: ExoPlayer get() = activePlayerRef
+    val standbyPlayer: ExoPlayer get() = standbyPlayerRef
+    val fadePlayer: ExoPlayer get() = standbyPlayerRef
 
     var onActivePlayerChanged: ((ExoPlayer) -> Unit)? = null
 
+    private var headsetReceiver: HeadsetPlugReceiver? = null
     private var headsetReceiverRegistered: Boolean = false
     private val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
     private var hasSystemAudioFocus = false
+    private var pausedByTransientFocusLoss = false
     private var audioFocusRequestHelper: Any? = null
+
+    private var duckVolumeMultiplier = 1.0f
+    private var sleepFadeMultiplier = 1.0f
+    private var activeCrossfadeGain = 1.0f
+    private var standbyCrossfadeGain = 0.0f
+
+    private var crossfadeJob: Job? = null
+    @Volatile
+    private var isCrossfading = false
+    private var lastCrossfadeSourceSongId: String? = null
+
+    private var consecutiveErrorCount = 0
+    private var unsavedListeningMs = 0L
+    private var lastListeningFlushTimestamp = SystemClock.elapsedRealtime()
+
+    private val _isCrossfadeActive = MutableStateFlow(false)
+    val isCrossfadeActive: StateFlow<Boolean> = _isCrossfadeActive.asStateFlow()
 
     private val audioFocusChangeListener = AudioManager.OnAudioFocusChangeListener { focusChange ->
         mainScope.launch(Dispatchers.Main) {
             when (focusChange) {
-                AudioManager.AUDIOFOCUS_LOSS, AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> {
-                    pause()
+                AudioManager.AUDIOFOCUS_LOSS -> {
+                    pausedByTransientFocusLoss = false
+                    pauseInternal(abandonFocus = true)
+                }
+                AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> {
+                    // Pause without abandoning focus so AUDIOFOCUS_GAIN reliably resumes playback.
+                    if (_isPlaying.value || activePlayerRef.isPlaying || isCrossfading) {
+                        pausedByTransientFocusLoss = true
+                        cancelCrossfade(snapToIncoming = false)
+                        try { activePlayerRef.pause() } catch (_: Exception) {}
+                        flushListeningTime()
+                    }
                 }
                 AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> {
-                    try { player.volume = 0.3f } catch (_: Exception) {}
+                    duckVolumeMultiplier = 0.3f
+                    updatePlayerVolume()
                 }
                 AudioManager.AUDIOFOCUS_GAIN -> {
+                    duckVolumeMultiplier = 1.0f
                     updatePlayerVolume()
+                    if (pausedByTransientFocusLoss) {
+                        pausedByTransientFocusLoss = false
+                        resumePlaybackInternal()
+                    }
                 }
             }
         }
@@ -117,7 +164,7 @@ class PlaybackManager private constructor(private val context: Context) {
                         .build()
                 )
                 .setOnAudioFocusChangeListener(audioFocusChangeListener, Handler(Looper.getMainLooper()))
-                .setAcceptsDelayedFocusGain(false)
+                .setAcceptsDelayedFocusGain(true)
                 .build()
             audioFocusRequestHelper = req
             audioManager.requestAudioFocus(req)
@@ -223,7 +270,6 @@ class PlaybackManager private constructor(private val context: Context) {
     private var sleepTimer: Timer? = null
     private var sleepTimerFadeOutEnabled: Boolean = true
     private val handler = Handler(Looper.getMainLooper())
-    private var fadeVolumeMultiplier = 1.0f
 
     private var controllerFuture: ListenableFuture<MediaController>? = null
     var mediaController: MediaController? = null
@@ -232,17 +278,30 @@ class PlaybackManager private constructor(private val context: Context) {
     private var lastAttachedSessionId: Int = -1
     private val userBandFrequencies = listOf(31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000)
 
+    private fun flushListeningTime() {
+        if (unsavedListeningMs > 0L) {
+            val delta = unsavedListeningMs
+            unsavedListeningMs = 0L
+            settingsManager.addListeningTimeMs(delta)
+        }
+        lastListeningFlushTimestamp = SystemClock.elapsedRealtime()
+    }
+
     private val positionTrackerRunnable = object : Runnable {
         override fun run() {
             val now = SystemClock.elapsedRealtime()
-            if (_isPlaying.value || playerInstance.isPlaying) {
+            val curPlayer = activePlayerRef
+            if (_isPlaying.value || curPlayer.isPlaying) {
                 val delta = (now - lastTickTimestamp).coerceAtLeast(0L)
-                if (delta in 50L..2000L && playerInstance.isPlaying) {
+                if (delta in 50L..2500L && curPlayer.isPlaying) {
                     currentSongPlayedMs += delta
-                    settingsManager.addListeningTimeMs(delta)
+                    unsavedListeningMs += delta
+                    if (now - lastListeningFlushTimestamp >= 15_000L) {
+                        flushListeningTime()
+                    }
                     val current = _currentSong.value
                     if (current != null && !hasCountedPlayForCurrentSong) {
-                        val threshold = if (current.duration in 1..60000L) (current.duration / 2) else 30_000L
+                        val threshold = if (current.duration in 1..60_000L) (current.duration / 2) else 30_000L
                         if (currentSongPlayedMs >= threshold) {
                             hasCountedPlayForCurrentSong = true
                             mainScope.launch(Dispatchers.IO) { repository.incrementPlayCount(current.id) }
@@ -250,8 +309,37 @@ class PlaybackManager private constructor(private val context: Context) {
                     }
                 }
                 lastTickTimestamp = now
-                val curPos = playerInstance.currentPosition.coerceAtLeast(0L)
+                val curPos = curPlayer.currentPosition.coerceAtLeast(0L)
+                val dur = curPlayer.duration.takeIf { it > 0L && it != C.TIME_UNSET }
+                    ?: _duration.value
                 _currentPosition.value = curPos
+                if (dur > 0L && _duration.value != dur) {
+                    _duration.value = dur
+                }
+
+                // Trigger real equal-power dual-player crossfade (up to 12s)
+                val crossfadeSec = settingsManager.crossfadeDurationSec.value.coerceIn(0, 12)
+                val currentSong = _currentSong.value
+                if (
+                    crossfadeSec > 0 &&
+                    !isCrossfading &&
+                    curPlayer.isPlaying &&
+                    _repeatMode.value != Player.REPEAT_MODE_ONE &&
+                    currentSong != null &&
+                    currentSong.id != lastCrossfadeSourceSongId &&
+                    dur > 4_000L
+                ) {
+                    val requestedMs = crossfadeSec * 1000L
+                    // Keep at least 1.5s of clean solo intro/outro for short tracks
+                    val effectiveCrossfadeMs = requestedMs.coerceAtMost((dur / 2L).coerceAtLeast(1_000L))
+                    val remainingMs = dur - curPos
+                    if (remainingMs in 250L..effectiveCrossfadeMs) {
+                        val nextSong = resolveNextSong()
+                        if (nextSong != null && nextSong.id != currentSong.id) {
+                            startCrossfadeTo(nextSong, effectiveCrossfadeMs)
+                        }
+                    }
+                }
             } else {
                 lastTickTimestamp = now
             }
@@ -261,7 +349,9 @@ class PlaybackManager private constructor(private val context: Context) {
 
     init {
         try { NativeAudioEngine.init(44100, 2) } catch (e: Exception) { Log.w("PlaybackManager", "NativeAudioEngine init: ${e.message}") }
-        setupPlayerListeners(playerInstance)
+        setupPlayerListeners(playerA)
+        setupPlayerListeners(playerB)
+        registerHeadsetReceiverIfNeeded()
         handler.post(positionTrackerRunnable)
         restorePlaybackState()
         initializeMediaController()
@@ -279,15 +369,47 @@ class PlaybackManager private constructor(private val context: Context) {
         }
     }
 
+    private fun registerHeadsetReceiverIfNeeded() {
+        if (headsetReceiverRegistered) return
+        try {
+            val receiver = HeadsetPlugReceiver()
+            val headsetFilter = IntentFilter().apply {
+                addAction(Intent.ACTION_HEADSET_PLUG)
+                addAction(AudioManager.ACTION_AUDIO_BECOMING_NOISY)
+                addAction(BluetoothA2dp.ACTION_CONNECTION_STATE_CHANGED)
+            }
+            androidx.core.content.ContextCompat.registerReceiver(
+                context.applicationContext,
+                receiver,
+                headsetFilter,
+                androidx.core.content.ContextCompat.RECEIVER_EXPORTED
+            )
+            headsetReceiver = receiver
+            headsetReceiverRegistered = true
+        } catch (e: Exception) {
+            Log.w("PlaybackManager", "HeadsetPlugReceiver: ${e.message}")
+        }
+    }
+
     private fun setupPlayerListeners(target: ExoPlayer) {
         target.addListener(object : Player.Listener {
             override fun onIsPlayingChanged(isPlayingChanged: Boolean) {
+                if (target !== activePlayerRef) return
                 _isPlaying.value = isPlayingChanged
-                _duration.value = target.duration.coerceAtLeast(0L)
+                val dur = target.duration
+                if (dur > 0L && dur != C.TIME_UNSET) {
+                    _duration.value = dur
+                }
+                if (isPlayingChanged) {
+                    consecutiveErrorCount = 0
+                } else {
+                    flushListeningTime()
+                }
                 com.example.widget.SoundboxAppWidget.updateAllWidgets(context)
             }
 
             override fun onPlaybackStateChanged(playbackState: Int) {
+                if (target !== activePlayerRef) return
                 when (playbackState) {
                     Player.STATE_READY -> {
                         val sid = target.audioSessionId
@@ -295,38 +417,72 @@ class PlaybackManager private constructor(private val context: Context) {
                             _audioSessionId.value = sid
                             initAudioEffects(sid)
                         }
+                        if (target.playWhenReady) {
+                            consecutiveErrorCount = 0
+                        }
                     }
                     Player.STATE_ENDED -> {
+                        if (isCrossfading) return
                         val currentQueue = _queue.value
-                        val next = resolveNextSong()
+                        val current = _currentSong.value
                         when {
-                            next != null -> playSongDirect(next, currentQueue)
-                            _repeatMode.value == Player.REPEAT_MODE_ALL && currentQueue.isNotEmpty() -> playSongDirect(currentQueue.first(), currentQueue)
-                            _shuffleMode.value && currentQueue.size > 1 -> {
-                                val randomNext = currentQueue.filter { it.id != _currentSong.value?.id }.randomOrNull() ?: currentQueue.first()
-                                playSongDirect(randomNext, currentQueue)
+                            _repeatMode.value == Player.REPEAT_MODE_ONE && current != null -> {
+                                target.seekTo(0L)
+                                target.playWhenReady = true
+                                target.play()
                             }
                             else -> {
-                                _isPlaying.value = false
-                                saveCurrentState(_currentSong.value?.id ?: "", 0L)
+                                val next = resolveNextSong()
+                                when {
+                                    next != null -> playSongDirect(next, currentQueue)
+                                    _repeatMode.value == Player.REPEAT_MODE_ALL && currentQueue.isNotEmpty() -> {
+                                        playSongDirect(currentQueue.first(), currentQueue)
+                                    }
+                                    _shuffleMode.value && currentQueue.size > 1 -> {
+                                        val randomNext = currentQueue.filter { it.id != current?.id }.randomOrNull()
+                                            ?: currentQueue.first()
+                                        playSongDirect(randomNext, currentQueue)
+                                    }
+                                    else -> {
+                                        _isPlaying.value = false
+                                        flushListeningTime()
+                                        saveCurrentState(current?.id ?: "", 0L)
+                                    }
+                                }
                             }
                         }
                     }
-                    Player.STATE_IDLE -> {
-                        // Player stopped or error
-                    }
-                    Player.STATE_BUFFERING -> {}
+                    Player.STATE_IDLE, Player.STATE_BUFFERING -> {}
                 }
                 com.example.widget.SoundboxAppWidget.updateAllWidgets(context)
             }
 
             override fun onPlayerError(error: PlaybackException) {
                 Log.e("PlaybackManager", "ExoPlayer playback error: ${error.errorCodeName} (${error.errorCode})", error)
+                if (target !== activePlayerRef) {
+                    // Standby player failed during crossfade — cancel crossfade cleanly without stopping active song
+                    cancelCrossfade(snapToIncoming = false)
+                    return
+                }
+                consecutiveErrorCount++
+                val currentQueue = _queue.value
+                val maxRetries = currentQueue.size.coerceAtMost(5)
+                if (currentQueue.size > 1 && consecutiveErrorCount <= maxRetries) {
+                    val next = resolveNextSong(forceAdvance = true)
+                    if (next != null) {
+                        Log.w("PlaybackManager", "Skipping unplayable track; advancing to ${next.title} (attempt $consecutiveErrorCount/$maxRetries)")
+                        playSongDirect(next, currentQueue, preserveErrorCount = true)
+                        return
+                    }
+                }
                 _isPlaying.value = false
+                flushListeningTime()
             }
 
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+                if (target !== activePlayerRef) return
                 val mediaId = mediaItem?.mediaId ?: return
+                flushListeningTime()
                 currentSongPlayedMs = 0L
                 hasCountedPlayForCurrentSong = false
                 lastTickTimestamp = SystemClock.elapsedRealtime()
@@ -337,7 +493,7 @@ class PlaybackManager private constructor(private val context: Context) {
                 mainScope.launch {
                     repository.getSongById(mediaId)?.let { song ->
                         _currentSong.value = song
-                        _duration.value = song.duration
+                        if (song.duration > 0L) _duration.value = song.duration
                         saveCurrentState(song.id, target.currentPosition.coerceAtLeast(0L))
                         com.example.widget.SoundboxAppWidget.updateAllWidgets(context)
                     }
@@ -347,33 +503,159 @@ class PlaybackManager private constructor(private val context: Context) {
 
         target.addAnalyticsListener(object : AnalyticsListener {
             override fun onAudioSessionIdChanged(eventTime: AnalyticsListener.EventTime, audioSessionId: Int) {
+                if (target !== activePlayerRef) return
                 if (audioSessionId > 0) {
                     _audioSessionId.value = audioSessionId
                     initAudioEffects(audioSessionId)
                 }
             }
         })
+    }
 
-        if (!headsetReceiverRegistered) {
+    private fun startCrossfadeTo(nextSong: Song, durationMs: Long) {
+        val outgoing = activePlayerRef
+        val incoming = standbyPlayerRef
+        val currentQueue = _queue.value
+        val sourceId = _currentSong.value?.id
+
+        crossfadeJob?.cancel()
+        isCrossfading = true
+        _isCrossfadeActive.value = true
+        lastCrossfadeSourceSongId = sourceId
+
+        val mediaItems = currentQueue.map { buildMediaItem(it) }
+        val nextIndex = currentQueue.indexOfFirst { it.id == nextSong.id }.coerceAtLeast(0)
+
+        try {
+            incoming.playbackParameters = PlaybackParameters(_playbackSpeed.value, _playbackPitch.value)
+            incoming.repeatMode = _repeatMode.value
+            incoming.shuffleModeEnabled = _shuffleMode.value
+            incoming.setMediaItems(mediaItems, nextIndex, 0L)
+            activeCrossfadeGain = 1.0f
+            standbyCrossfadeGain = 0.0f
+            incoming.volume = 0f
+            incoming.playWhenReady = true
+            incoming.prepare()
+            incoming.play()
+        } catch (e: Exception) {
+            Log.e("PlaybackManager", "Crossfade prepare failed: ${e.message}", e)
+            cancelCrossfade(snapToIncoming = false)
+            return
+        }
+
+        crossfadeJob = mainScope.launch(Dispatchers.Main) {
             try {
-                val headsetFilter = IntentFilter().apply {
-                    addAction(Intent.ACTION_HEADSET_PLUG)
-                    addAction(AudioManager.ACTION_AUDIO_BECOMING_NOISY)
-                    addAction(BluetoothDevice.ACTION_ACL_CONNECTED)
-                    addAction(BluetoothDevice.ACTION_ACL_DISCONNECTED)
-                    addAction(BluetoothA2dp.ACTION_CONNECTION_STATE_CHANGED)
+                // Wait briefly for incoming player to buffer before fading down outgoing
+                var waitedMs = 0L
+                while (
+                    isActive &&
+                    incoming.playbackState != Player.STATE_READY &&
+                    incoming.playbackState != Player.STATE_ENDED &&
+                    waitedMs < 1500L
+                ) {
+                    delay(40L)
+                    waitedMs += 40L
                 }
-                androidx.core.content.ContextCompat.registerReceiver(
-                    context.applicationContext,
-                    HeadsetPlugReceiver(),
-                    headsetFilter,
-                    androidx.core.content.ContextCompat.RECEIVER_EXPORTED
-                )
-                headsetReceiverRegistered = true
+
+                if (!isActive || incoming.playbackState == Player.STATE_IDLE) {
+                    cancelCrossfade(snapToIncoming = false)
+                    return@launch
+                }
+
+                val safeDurationMs = durationMs.coerceIn(500L, 12_000L)
+                val stepMs = 50L
+                val startTime = SystemClock.elapsedRealtime()
+                val master = getTargetMasterVolume()
+
+                while (isActive) {
+                    val elapsed = SystemClock.elapsedRealtime() - startTime
+                    val progress = (elapsed.toFloat() / safeDurationMs.toFloat()).coerceIn(0f, 1f)
+                    // Equal-power curve keeps perceived loudness steady during overlap
+                    val outGain = cos(progress * (PI / 2.0)).toFloat().coerceIn(0f, 1f)
+                    val inGain = sin(progress * (PI / 2.0)).toFloat().coerceIn(0f, 1f)
+
+                    activeCrossfadeGain = outGain
+                    standbyCrossfadeGain = inGain
+                    try {
+                        outgoing.volume = (master * duckVolumeMultiplier * sleepFadeMultiplier * outGain).coerceIn(0f, 1f)
+                        incoming.volume = (master * duckVolumeMultiplier * sleepFadeMultiplier * inGain).coerceIn(0f, 1f)
+                    } catch (_: Exception) {}
+
+                    if (progress >= 1f || !outgoing.isPlaying && progress >= 0.4f) {
+                        break
+                    }
+                    delay(stepMs)
+                }
+
+                if (isActive) {
+                    completeCrossfadeSwap(outgoing, incoming, nextSong)
+                }
             } catch (e: Exception) {
-                Log.w("PlaybackManager", "HeadsetPlugReceiver: ${e.message}")
+                Log.w("PlaybackManager", "Crossfade cancelled/error: ${e.message}")
+                isCrossfading = false
+                _isCrossfadeActive.value = false
+                activeCrossfadeGain = 1f
+                standbyCrossfadeGain = 0f
+                updatePlayerVolume()
             }
         }
+    }
+
+    private fun completeCrossfadeSwap(outgoing: ExoPlayer, incoming: ExoPlayer, nextSong: Song) {
+        flushListeningTime()
+        activePlayerRef = incoming
+        activeCrossfadeGain = 1.0f
+        standbyCrossfadeGain = 0.0f
+        isCrossfading = false
+        _isCrossfadeActive.value = false
+        lastCrossfadeSourceSongId = null
+
+        currentSongPlayedMs = 0L
+        hasCountedPlayForCurrentSong = false
+        lastTickTimestamp = SystemClock.elapsedRealtime()
+
+        try {
+            outgoing.pause()
+            outgoing.volume = 0f
+        } catch (_: Exception) {}
+
+        updatePlayerVolume()
+        _currentSong.value = nextSong
+        val dur = incoming.duration.takeIf { it > 0L && it != C.TIME_UNSET } ?: nextSong.duration
+        _duration.value = dur
+        _currentPosition.value = incoming.currentPosition.coerceAtLeast(0L)
+        _isPlaying.value = incoming.isPlaying || incoming.playWhenReady
+
+        val sid = incoming.audioSessionId
+        if (sid > 0) {
+            _audioSessionId.value = sid
+            initAudioEffects(sid)
+        }
+
+        // Notify PlaybackService so MediaSession stays attached to the active player
+        onActivePlayerChanged?.invoke(incoming)
+        saveCurrentState(nextSong.id, incoming.currentPosition.coerceAtLeast(0L))
+        com.example.widget.SoundboxAppWidget.updateAllWidgets(context)
+    }
+
+    private fun cancelCrossfade(snapToIncoming: Boolean) {
+        crossfadeJob?.cancel()
+        crossfadeJob = null
+        val outgoing = activePlayerRef
+        val incoming = standbyPlayerRef
+        if (isCrossfading) {
+            if (!snapToIncoming) {
+                try {
+                    incoming.pause()
+                    incoming.volume = 0f
+                } catch (_: Exception) {}
+            }
+        }
+        isCrossfading = false
+        _isCrossfadeActive.value = false
+        activeCrossfadeGain = 1.0f
+        standbyCrossfadeGain = 0.0f
+        updatePlayerVolume()
     }
 
     private fun releaseAudioEffects() {
@@ -441,7 +723,11 @@ class PlaybackManager private constructor(private val context: Context) {
 
     private fun updatePlayerVolume() {
         try {
-            playerInstance.volume = (getTargetMasterVolume() * fadeVolumeMultiplier).coerceIn(0.05f, 1.0f)
+            val master = getTargetMasterVolume() * duckVolumeMultiplier * sleepFadeMultiplier
+            activePlayerRef.volume = (master * activeCrossfadeGain).coerceIn(0f, 1f)
+            if (isCrossfading) {
+                standbyPlayerRef.volume = (master * standbyCrossfadeGain).coerceIn(0f, 1f)
+            }
         } catch (_: Exception) {}
     }
 
@@ -510,44 +796,61 @@ class PlaybackManager private constructor(private val context: Context) {
         }
     }
 
-    private fun resolveNextSong(): Song? {
+    private fun resolveNextSong(forceAdvance: Boolean = false): Song? {
         val currentQueue = _queue.value
-        val currentIndex = currentQueue.indexOfFirst { it.id == _currentSong.value?.id }
+        if (currentQueue.isEmpty()) return null
+        val current = _currentSong.value
+        if (!forceAdvance && _repeatMode.value == Player.REPEAT_MODE_ONE && current != null) {
+            return current
+        }
+        val currentIndex = currentQueue.indexOfFirst { it.id == current?.id }
         return when {
-            _shuffleMode.value && currentQueue.size > 1 -> currentQueue.filter { it.id != _currentSong.value?.id }.randomOrNull()
+            _shuffleMode.value && currentQueue.size > 1 -> currentQueue.filter { it.id != current?.id }.randomOrNull()
             currentIndex >= 0 && currentIndex + 1 < currentQueue.size -> currentQueue[currentIndex + 1]
-            _repeatMode.value == Player.REPEAT_MODE_ALL && currentQueue.isNotEmpty() -> currentQueue.first()
+            _repeatMode.value == Player.REPEAT_MODE_ALL -> currentQueue.first()
+            forceAdvance && currentQueue.size > 1 -> currentQueue.firstOrNull { it.id != current?.id }
             else -> null
         }
     }
 
-    fun playSongDirect(song: Song, customQueue: List<Song> = emptyList()) {
+    fun playSongDirect(song: Song, customQueue: List<Song> = emptyList(), preserveErrorCount: Boolean = false) {
+        cancelCrossfade(snapToIncoming = false)
+        lastCrossfadeSourceSongId = null
+        if (!preserveErrorCount) consecutiveErrorCount = 0
+        pausedByTransientFocusLoss = false
+        duckVolumeMultiplier = 1.0f
+        flushListeningTime()
+
         val currentList = if (customQueue.isNotEmpty()) customQueue else listOf(song)
         _queue.value = currentList
         _currentSong.value = song
         _duration.value = song.duration
+        _currentPosition.value = 0L
         currentSongPlayedMs = 0L
         hasCountedPlayForCurrentSong = false
         lastTickTimestamp = SystemClock.elapsedRealtime()
 
         val mediaItems = currentList.map { buildMediaItem(it) }
         val index = currentList.indexOfFirst { it.id == song.id }.coerceAtLeast(0)
-        fadeVolumeMultiplier = 1.0f
+        activeCrossfadeGain = 1.0f
         requestSystemAudioFocus()
         updatePlayerVolume()
 
+        val curPlayer = activePlayerRef
         try {
-            playerInstance.stop()
-            playerInstance.clearMediaItems()
-            playerInstance.setMediaItems(mediaItems, index, 0L)
-            playerInstance.playWhenReady = true
-            playerInstance.prepare()
-            playerInstance.play()
+            // Avoid stop()/clearMediaItems() to prevent foreground notification drop on Android 12+/14+
+            curPlayer.setMediaItems(mediaItems, index, 0L)
+            curPlayer.playbackParameters = PlaybackParameters(_playbackSpeed.value, _playbackPitch.value)
+            curPlayer.repeatMode = _repeatMode.value
+            curPlayer.shuffleModeEnabled = _shuffleMode.value
+            curPlayer.playWhenReady = true
+            curPlayer.prepare()
+            curPlayer.play()
         } catch (e: Exception) {
             Log.e("PlaybackManager", "playSongDirect failed: ${e.message}", e)
         }
 
-        val sid = playerInstance.audioSessionId
+        val sid = curPlayer.audioSessionId
         if (sid > 0) {
             _audioSessionId.value = sid
             try { initAudioEffects(sid) } catch (_: Exception) {}
@@ -557,23 +860,42 @@ class PlaybackManager private constructor(private val context: Context) {
         com.example.widget.SoundboxAppWidget.updateAllWidgets(context)
     }
 
+    private fun resumePlaybackInternal() {
+        val curPlayer = activePlayerRef
+        requestSystemAudioFocus()
+        duckVolumeMultiplier = 1.0f
+        updatePlayerVolume()
+        if (curPlayer.playbackState == Player.STATE_IDLE) {
+            val song = _currentSong.value
+            if (curPlayer.mediaItemCount == 0 && song != null) {
+                playSongDirect(song, _queue.value.ifEmpty { listOf(song) })
+                return
+            }
+            curPlayer.prepare()
+        }
+        curPlayer.playWhenReady = true
+        curPlayer.play()
+        startPlaybackService()
+    }
+
     fun play() {
         mainScope.launch(Dispatchers.Main) {
-            requestSystemAudioFocus()
-            updatePlayerVolume()
-            if (playerInstance.playbackState == Player.STATE_IDLE) {
-                playerInstance.prepare()
-            }
-            playerInstance.playWhenReady = true
-            playerInstance.play()
-            startPlaybackService()
+            pausedByTransientFocusLoss = false
+            resumePlaybackInternal()
         }
+    }
+
+    private fun pauseInternal(abandonFocus: Boolean) {
+        cancelCrossfade(snapToIncoming = false)
+        try { activePlayerRef.pause() } catch (_: Exception) {}
+        flushListeningTime()
+        if (abandonFocus) abandonSystemAudioFocus()
     }
 
     fun pause() {
         mainScope.launch(Dispatchers.Main) {
-            playerInstance.pause()
-            abandonSystemAudioFocus()
+            pausedByTransientFocusLoss = false
+            pauseInternal(abandonFocus = true)
         }
     }
 
@@ -581,40 +903,43 @@ class PlaybackManager private constructor(private val context: Context) {
 
     fun playNext(song: Song) {
         mainScope.launch(Dispatchers.Main) {
+            val curPlayer = activePlayerRef
             val currentQueue = _queue.value.toMutableList()
-            val currentIndex = playerInstance.currentMediaItemIndex
+            val currentIndex = curPlayer.currentMediaItemIndex
             val mediaItem = buildMediaItem(song)
-            if (currentIndex < currentQueue.size) {
+            if (currentIndex in currentQueue.indices) {
                 currentQueue.add(currentIndex + 1, song)
-                playerInstance.addMediaItem(currentIndex + 1, mediaItem)
+                curPlayer.addMediaItem(currentIndex + 1, mediaItem)
             } else {
                 currentQueue.add(song)
-                playerInstance.addMediaItem(mediaItem)
+                curPlayer.addMediaItem(mediaItem)
             }
             _queue.value = currentQueue
-            saveCurrentState(_currentSong.value?.id ?: song.id, playerInstance.currentPosition.coerceAtLeast(0L))
+            saveCurrentState(_currentSong.value?.id ?: song.id, curPlayer.currentPosition.coerceAtLeast(0L))
         }
     }
 
     fun addToQueue(song: Song) {
         mainScope.launch(Dispatchers.Main) {
+            val curPlayer = activePlayerRef
             val currentQueue = _queue.value.toMutableList()
             currentQueue.add(song)
-            playerInstance.addMediaItem(buildMediaItem(song))
+            curPlayer.addMediaItem(buildMediaItem(song))
             _queue.value = currentQueue
-            saveCurrentState(_currentSong.value?.id ?: song.id, playerInstance.currentPosition.coerceAtLeast(0L))
+            saveCurrentState(_currentSong.value?.id ?: song.id, curPlayer.currentPosition.coerceAtLeast(0L))
         }
     }
 
     fun removeFromQueue(index: Int) {
         mainScope.launch(Dispatchers.Main) {
-            if (index in 0 until playerInstance.mediaItemCount) {
-                playerInstance.removeMediaItem(index)
+            val curPlayer = activePlayerRef
+            if (index in 0 until curPlayer.mediaItemCount) {
+                curPlayer.removeMediaItem(index)
                 val updatedQueue = _queue.value.toMutableList()
                 if (index < updatedQueue.size) {
                     updatedQueue.removeAt(index)
                     _queue.value = updatedQueue
-                    saveCurrentState(_currentSong.value?.id ?: "", playerInstance.currentPosition.coerceAtLeast(0L))
+                    saveCurrentState(_currentSong.value?.id ?: "", curPlayer.currentPosition.coerceAtLeast(0L))
                 }
             }
         }
@@ -622,23 +947,26 @@ class PlaybackManager private constructor(private val context: Context) {
 
     fun clearQueue() {
         mainScope.launch(Dispatchers.Main) {
-            playerInstance.clearMediaItems()
+            cancelCrossfade(snapToIncoming = false)
+            activePlayerRef.clearMediaItems()
+            standbyPlayerRef.clearMediaItems()
             _queue.value = emptyList()
             _currentSong.value = null
+            flushListeningTime()
             saveCurrentState("", 0L)
         }
     }
 
     fun playPause() {
         mainScope.launch(Dispatchers.Main) {
-            if (playerInstance.isPlaying) pause() else play()
+            if (activePlayerRef.isPlaying || _isPlaying.value) pause() else play()
         }
     }
 
     fun resumeOnHeadsetConnected() {
         mainScope.launch(Dispatchers.Main) {
-            if (_isPlaying.value || playerInstance.isPlaying) return@launch
-            if (playerInstance.mediaItemCount > 0) {
+            if (_isPlaying.value || activePlayerRef.isPlaying) return@launch
+            if (activePlayerRef.mediaItemCount > 0) {
                 play()
                 return@launch
             }
@@ -653,27 +981,34 @@ class PlaybackManager private constructor(private val context: Context) {
 
     fun pauseOnHeadsetDisconnected() {
         mainScope.launch(Dispatchers.Main) {
-            if (playerInstance.isPlaying || _isPlaying.value) pause()
+            if (activePlayerRef.isPlaying || _isPlaying.value || isCrossfading) {
+                pausedByTransientFocusLoss = false
+                pauseInternal(abandonFocus = true)
+            }
         }
     }
 
     fun skipNext() {
         mainScope.launch(Dispatchers.Main) {
-            val nextSong = resolveNextSong()
+            val nextSong = resolveNextSong(forceAdvance = true)
             if (nextSong != null) {
                 playSongDirect(nextSong, _queue.value)
-            } else if (playerInstance.hasNextMediaItem()) {
-                playerInstance.seekToNext()
+            } else if (activePlayerRef.hasNextMediaItem()) {
+                cancelCrossfade(snapToIncoming = false)
+                activePlayerRef.seekToNext()
             }
         }
     }
 
     fun skipPrevious() {
         mainScope.launch(Dispatchers.Main) {
+            val curPlayer = activePlayerRef
             val currentQueue = _queue.value
-            val currentIndex = playerInstance.currentMediaItemIndex
-            if (playerInstance.currentPosition > 3000L) {
-                playerInstance.seekTo(0L)
+            val currentIndex = curPlayer.currentMediaItemIndex
+            if (curPlayer.currentPosition > 3000L) {
+                cancelCrossfade(snapToIncoming = false)
+                lastCrossfadeSourceSongId = null
+                curPlayer.seekTo(0L)
                 return@launch
             }
             val prevSong = if (currentIndex - 1 >= 0 && currentIndex - 1 < currentQueue.size) {
@@ -685,34 +1020,43 @@ class PlaybackManager private constructor(private val context: Context) {
             }
             if (prevSong != null) {
                 playSongDirect(prevSong, currentQueue)
-            } else if (playerInstance.hasPreviousMediaItem()) {
-                playerInstance.seekToPrevious()
+            } else if (curPlayer.hasPreviousMediaItem()) {
+                cancelCrossfade(snapToIncoming = false)
+                curPlayer.seekToPrevious()
             } else {
-                playerInstance.seekTo(0L)
+                cancelCrossfade(snapToIncoming = false)
+                curPlayer.seekTo(0L)
             }
         }
     }
 
     fun seekTo(position: Long) {
         mainScope.launch(Dispatchers.Main) {
-            playerInstance.seekTo(position)
+            cancelCrossfade(snapToIncoming = false)
+            lastCrossfadeSourceSongId = null
+            activePlayerRef.seekTo(position)
             _currentPosition.value = position
         }
     }
 
     fun seekBackward(ms: Long = 10000L) {
         mainScope.launch(Dispatchers.Main) {
-            val p = (playerInstance.currentPosition - ms).coerceAtLeast(0L)
-            playerInstance.seekTo(p)
+            cancelCrossfade(snapToIncoming = false)
+            lastCrossfadeSourceSongId = null
+            val p = (activePlayerRef.currentPosition - ms).coerceAtLeast(0L)
+            activePlayerRef.seekTo(p)
             _currentPosition.value = p
         }
     }
 
     fun seekForward(ms: Long = 10000L) {
         mainScope.launch(Dispatchers.Main) {
-            val d = if (playerInstance.duration > 0) playerInstance.duration else Long.MAX_VALUE
-            val p = (playerInstance.currentPosition + ms).coerceAtMost(d)
-            playerInstance.seekTo(p)
+            cancelCrossfade(snapToIncoming = false)
+            lastCrossfadeSourceSongId = null
+            val curPlayer = activePlayerRef
+            val d = if (curPlayer.duration > 0) curPlayer.duration else Long.MAX_VALUE
+            val p = (curPlayer.currentPosition + ms).coerceAtMost(d)
+            curPlayer.seekTo(p)
             _currentPosition.value = p
         }
     }
@@ -720,34 +1064,42 @@ class PlaybackManager private constructor(private val context: Context) {
     fun setShuffleMode(enabled: Boolean) {
         mainScope.launch(Dispatchers.Main) {
             _shuffleMode.value = enabled
-            playerInstance.shuffleModeEnabled = enabled
+            playerA.shuffleModeEnabled = enabled
+            playerB.shuffleModeEnabled = enabled
         }
     }
 
     fun setRepeatMode(mode: Int) {
         mainScope.launch(Dispatchers.Main) {
             _repeatMode.value = mode
-            playerInstance.repeatMode = mode
+            playerA.repeatMode = mode
+            playerB.repeatMode = mode
         }
     }
 
     fun setPlaybackSpeed(speed: Float) {
         mainScope.launch(Dispatchers.Main) {
             _playbackSpeed.value = speed
-            playerInstance.playbackParameters = PlaybackParameters(speed, _playbackPitch.value)
+            val params = PlaybackParameters(speed, _playbackPitch.value)
+            playerA.playbackParameters = params
+            playerB.playbackParameters = params
         }
     }
 
     fun setPlaybackPitch(pitch: Float) {
         mainScope.launch(Dispatchers.Main) {
             _playbackPitch.value = pitch
-            playerInstance.playbackParameters = PlaybackParameters(_playbackSpeed.value, pitch)
+            val params = PlaybackParameters(_playbackSpeed.value, pitch)
+            playerA.playbackParameters = params
+            playerB.playbackParameters = params
         }
     }
 
     fun setPlaybackRate(speed: Float, pitch: Float) {
         mainScope.launch(Dispatchers.Main) {
-            playerInstance.playbackParameters = PlaybackParameters(speed, pitch)
+            val params = PlaybackParameters(speed, pitch)
+            playerA.playbackParameters = params
+            playerB.playbackParameters = params
             _playbackSpeed.value = speed
             _playbackPitch.value = pitch
         }
@@ -890,7 +1242,7 @@ class PlaybackManager private constructor(private val context: Context) {
         sleepTimerFadeOutEnabled = fadeOutAtEnd
         if (seconds <= 0) {
             _sleepTimerMillis.value = 0L
-            fadeVolumeMultiplier = 1.0f
+            sleepFadeMultiplier = 1.0f
             updatePlayerVolume()
             return
         }
@@ -902,15 +1254,15 @@ class PlaybackManager private constructor(private val context: Context) {
                     handler.post {
                         val currentLeft = _sleepTimerMillis.value - 1000L
                         if (currentLeft <= 0) {
-                            fadeVolumeMultiplier = 1.0f
+                            sleepFadeMultiplier = 1.0f
                             updatePlayerVolume()
-                            playerInstance.pause()
+                            pauseInternal(abandonFocus = true)
                             _sleepTimerMillis.value = 0L
                             cancel()
                         } else {
                             _sleepTimerMillis.value = currentLeft
                             if (sleepTimerFadeOutEnabled && currentLeft in 1L..15000L) {
-                                fadeVolumeMultiplier = (currentLeft / 15000f).coerceIn(0.05f, 1.0f)
+                                sleepFadeMultiplier = (currentLeft / 15000f).coerceIn(0.05f, 1.0f)
                                 updatePlayerVolume()
                             }
                         }
@@ -924,7 +1276,7 @@ class PlaybackManager private constructor(private val context: Context) {
         sleepTimer?.cancel()
         sleepTimer = null
         _sleepTimerMillis.value = 0L
-        fadeVolumeMultiplier = 1.0f
+        sleepFadeMultiplier = 1.0f
         updatePlayerVolume()
     }
 
@@ -999,19 +1351,30 @@ class PlaybackManager private constructor(private val context: Context) {
             val mediaItems = currentList.map { buildMediaItem(it) }
             val index = currentList.indexOfFirst { it.id == updatedSong.id }.coerceAtLeast(0)
             mainScope.launch(Dispatchers.Main) {
-                playerInstance.setMediaItems(mediaItems, index, 0L)
-                playerInstance.prepare()
-                if (isCurrentlyPlaying) playerInstance.play()
+                cancelCrossfade(snapToIncoming = false)
+                val curPlayer = activePlayerRef
+                curPlayer.setMediaItems(mediaItems, index, 0L)
+                curPlayer.prepare()
+                if (isCurrentlyPlaying) curPlayer.play()
             }
         }
     }
 
     fun release() {
+        cancelCrossfade(snapToIncoming = false)
+        flushListeningTime()
         abandonSystemAudioFocus()
         handler.removeCallbacks(positionTrackerRunnable)
         sleepTimer?.cancel()
+        if (headsetReceiverRegistered && headsetReceiver != null) {
+            try {
+                context.applicationContext.unregisterReceiver(headsetReceiver)
+                headsetReceiverRegistered = false
+            } catch (_: Exception) {}
+        }
         mainScope.launch(Dispatchers.Main) {
-            try { playerInstance.release() } catch (_: Exception) {}
+            try { playerA.release() } catch (_: Exception) {}
+            try { playerB.release() } catch (_: Exception) {}
         }
         releaseAudioEffects()
         try { NativeAudioEngine.release() } catch (_: Exception) {}

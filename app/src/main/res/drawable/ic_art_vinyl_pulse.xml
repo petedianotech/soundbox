@@ -5,9 +5,8 @@
     android:viewportWidth="256"
     android:viewportHeight="256">
 
-  <!-- Deep Obsidian Midnight Background -->
-  <path
-      android:pathData="M0,0h256v256h-256z">
+  <!-- Deep Obsidian Indigo Background -->
+  <path android:pathData="M0,0h256v256h-256z">
     <aapt:attr name="android:fillColor">
       <gradient
           android:startX="0"
@@ -15,59 +14,73 @@
           android:endX="256"
           android:endY="256"
           android:type="linear">
-        <item android:offset="0.0" android:color="#FF0F1118"/>
-        <item android:offset="0.6" android:color="#FF090A0F"/>
-        <item android:offset="1.0" android:color="#FF040508"/>
+        <item android:offset="0.0" android:color="#FF0E1428"/>
+        <item android:offset="0.55" android:color="#FF080B16"/>
+        <item android:offset="1.0" android:color="#FF05070E"/>
       </gradient>
     </aapt:attr>
   </path>
 
-  <!-- Turntable Outer Platter Aura -->
+  <!-- Soft Ambient Disc Halo -->
+  <path android:pathData="M128,128m-116,0a116,116 0 1,0 232,0a116,116 0 1,0 -232,0">
+    <aapt:attr name="android:fillColor">
+      <gradient
+          android:centerX="128"
+          android:centerY="128"
+          android:gradientRadius="116"
+          android:type="radial">
+        <item android:offset="0.0" android:color="#38818CF8"/>
+        <item android:offset="0.55" android:color="#1A38BDF8"/>
+        <item android:offset="1.0" android:color="#00000000"/>
+      </gradient>
+    </aapt:attr>
+  </path>
+
+  <!-- Frosted Glass Platter Rim -->
   <path
-      android:pathData="M128,128m-102,0a102,102 0 1,0 204,0a102,102 0 1,0 -204,0"
-      android:fillColor="#151722"
-      android:strokeWidth="2.5"
-      android:strokeColor="#7C4DFF"
-      android:strokeAlpha="0.6"/>
+      android:pathData="M128,128m-98,0a98,98 0 1,0 196,0a98,98 0 1,0 -196,0"
+      android:fillColor="#18FFFFFF"
+      android:strokeWidth="2"
+      android:strokeColor="#818CF8"
+      android:strokeAlpha="0.5"/>
 
   <!-- Vinyl Outer Body -->
   <path
-      android:pathData="M128,128m-86,0a86,86 0 1,0 172,0a86,86 0 1,0 -172,0"
-      android:fillColor="#0D0E14"
+      android:pathData="M128,128m-84,0a84,84 0 1,0 168,0a84,84 0 1,0 -168,0"
+      android:fillColor="#0A0F1D"
       android:strokeWidth="1.5"
-      android:strokeColor="#00E5FF"
-      android:strokeAlpha="0.3"/>
+      android:strokeColor="#38BDF8"
+      android:strokeAlpha="0.35"/>
 
   <!-- Concentric Microgrooves -->
   <path
-      android:pathData="M128,128m-74,0a74,74 0 1,0 148,0a74,74 0 1,0 -148,0"
+      android:pathData="M128,128m-72,0a72,72 0 1,0 144,0a72,72 0 1,0 -144,0"
       android:fillColor="#00000000"
       android:strokeWidth="1"
-      android:strokeColor="#1E2230"/>
+      android:strokeColor="#22304A"/>
   <path
-      android:pathData="M128,128m-62,0a62,62 0 1,0 124,0a62,62 0 1,0 -124,0"
+      android:pathData="M128,128m-60,0a60,60 0 1,0 120,0a60,60 0 1,0 -120,0"
       android:fillColor="#00000000"
       android:strokeWidth="1"
-      android:strokeColor="#252A3D"/>
+      android:strokeColor="#2B3A5A"/>
   <path
-      android:pathData="M128,128m-50,0a50,50 0 1,0 100,0a50,50 0 1,0 -100,0"
+      android:pathData="M128,128m-48,0a48,48 0 1,0 96,0a48,48 0 1,0 -96,0"
       android:fillColor="#00000000"
       android:strokeWidth="1"
-      android:strokeColor="#1E2230"/>
+      android:strokeColor="#22304A"/>
 
-  <!-- Holographic Sheen / Light Reflection Beams -->
+  <!-- Glass Sheen Beams -->
   <path
-      android:pathData="M128,128 L86,44 A86,86 0 0,1 170,44 Z"
-      android:fillColor="#00E5FF"
-      android:fillAlpha="0.08"/>
+      android:pathData="M128,128 L86,46 A84,84 0 0,1 170,46 Z"
+      android:fillColor="#38BDF8"
+      android:fillAlpha="0.12"/>
   <path
-      android:pathData="M128,128 L170,212 A86,86 0 0,1 86,212 Z"
-      android:fillColor="#7C4DFF"
-      android:fillAlpha="0.08"/>
+      android:pathData="M128,128 L170,210 A84,84 0 0,1 86,210 Z"
+      android:fillColor="#A78BFA"
+      android:fillAlpha="0.12"/>
 
   <!-- Center Vinyl Label Disc -->
-  <path
-      android:pathData="M128,128m-34,0a34,34 0 1,0 68,0a34,34 0 1,0 -68,0">
+  <path android:pathData="M128,128m-34,0a34,34 0 1,0 68,0a34,34 0 1,0 -68,0">
     <aapt:attr name="android:fillColor">
       <gradient
           android:startX="94"
@@ -75,37 +88,38 @@
           android:endX="162"
           android:endY="162"
           android:type="linear">
-        <item android:offset="0.0" android:color="#FF7C4DFF"/>
-        <item android:offset="1.0" android:color="#FF00E5FF"/>
+        <item android:offset="0.0" android:color="#FF38BDF8"/>
+        <item android:offset="0.5" android:color="#FF818CF8"/>
+        <item android:offset="1.0" android:color="#FFA78BFA"/>
       </gradient>
     </aapt:attr>
   </path>
 
-  <!-- Soundwave Pulse Ring on Label -->
+  <!-- Inner Core Ring -->
   <path
       android:pathData="M128,128m-22,0a22,22 0 1,0 44,0a22,22 0 1,0 -44,0"
-      android:fillColor="#090B10"/>
+      android:fillColor="#080D1A"/>
 
-  <!-- Dynamic Equalizer Circular Wave Points -->
+  <!-- Smooth Soundwave Pulse (Cyan/Ice) -->
   <path
-      android:pathData="M110,128 L114,128 M118,124 L118,132 M123,121 L123,135 M128,118 L128,138 M133,121 L133,135 M138,124 L138,132 M142,128 L146,128"
+      android:pathData="M111,128 L115,128 M119,124 L119,132 M123.5,120 L123.5,136 M128,118 L128,138 M132.5,120 L132.5,136 M137,124 L137,132 M141,128 L145,128"
       android:strokeWidth="2.5"
       android:strokeLineCap="round"
-      android:strokeColor="#76FF03"/>
+      android:strokeColor="#7DD3FC"/>
 
   <!-- Spindle Hole -->
   <path
-      android:pathData="M128,128m-6,0a6,6 0 1,0 12,0a6,6 0 1,0 -12,0"
-      android:fillColor="#FFFFFF"/>
+      android:pathData="M128,128m-5,0a5,5 0 1,0 10,0a5,5 0 1,0 -10,0"
+      android:fillColor="#F8FAFC"/>
 
-  <!-- Stylus Tonearm Needle Accent -->
+  <!-- Sleek Tonearm -->
   <path
-      android:pathData="M208,46 L184,80 L162,110 L154,106"
-      android:strokeWidth="3"
+      android:pathData="M206,48 L184,80 L162,108 L154,104"
+      android:strokeWidth="3.5"
       android:strokeLineCap="round"
       android:strokeLineJoin="round"
-      android:strokeColor="#00E5FF"/>
+      android:strokeColor="#38BDF8"/>
   <path
-      android:pathData="M208,46m-6,0a6,6 0 1,0 12,0a6,6 0 1,0 -12,0"
-      android:fillColor="#7C4DFF"/>
+      android:pathData="M206,48m-6,0a6,6 0 1,0 12,0a6,6 0 1,0 -12,0"
+      android:fillColor="#E0F2FE"/>
 </vector>

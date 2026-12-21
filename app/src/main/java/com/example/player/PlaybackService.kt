@@ -215,7 +215,7 @@ class PlaybackService : MediaSessionService() {
 
             launch {
                 pbManager.currentPosition.collectLatest { pos ->
-                    val song = pbManager.currentSong.value ?: return@collectLatest
+                    if (pbManager.currentSong.value == null) return@collectLatest
                     val lockscreenLyricsEnabled = SettingsManager.getInstance(this@PlaybackService).lockscreenLyricsEnabled.value
                     if (!lockscreenLyricsEnabled) return@collectLatest
 
@@ -223,12 +223,13 @@ class PlaybackService : MediaSessionService() {
                         val activeLine = currentSongLyrics.lastOrNull { it.timeMs <= pos }?.text
                         if (!activeLine.isNullOrBlank() && activeLine != lastLyricText) {
                             lastLyricText = activeLine
-                            val currentMetadata = initialPlayer.mediaMetadata
+                            val activePlayer = pbManager.player
+                            val currentMetadata = activePlayer.mediaMetadata
                             val updatedMetadata = currentMetadata.buildUpon()
                                 .setSubtitle("🎵 $activeLine")
                                 .setDescription(activeLine)
                                 .build()
-                            initialPlayer.playlistMetadata = updatedMetadata
+                            activePlayer.playlistMetadata = updatedMetadata
                         }
                     }
                 }
@@ -317,7 +318,6 @@ class PlaybackService : MediaSessionService() {
         super.onTrimMemory(level)
         if (level >= TRIM_MEMORY_BACKGROUND || level >= TRIM_MEMORY_RUNNING_LOW) {
             com.example.util.AlbumArtHelper.clearMemoryCache()
-            System.gc()
         }
     }
 

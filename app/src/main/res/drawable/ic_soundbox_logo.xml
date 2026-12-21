@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Full rounded app badge for in-app branding (Splash/About) -->
+    <path
+        android:pathData="M24,4 L84,4 A20,20 0 0,1 104,24 L104,84 A20,20 0 0,1 84,104 L24,104 A20,20 0 0,1 4,84 L4,24 A20,20 0 0,1 24,4 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="4"
+                android:startY="4"
+                android:endX="104"
+                android:endY="104"
+                android:type="linear">
+                <item android:offset="0.0" android:color="#FF0E182E" />
+                <item android:offset="0.52" android:color="#FF080D1C" />
+                <item android:offset="1.0" android:color="#FF1B1842" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Ambient Cyan Orb -->
+    <path android:pathData="M30,28m-44,0a44,44 0 1,0 88,0a44,44 0 1,0 -88,0">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:centerX="30"
+                android:centerY="28"
+                android:gradientRadius="44"
+                android:type="radial">
+                <item android:offset="0.0" android:color="#5538BDF8" />
+                <item android:offset="1.0" android:color="#00000000" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Ambient Violet Orb -->
+    <path android:pathData="M80,82m-42,0a42,42 0 1,0 84,0a42,42 0 1,0 -84,0">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:centerX="80"
+                android:centerY="82"
+                android:gradientRadius="42"
+                android:type="radial">
+                <item android:offset="0.0" android:color="#55A78BFA" />
+                <item android:offset="1.0" android:color="#00000000" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Inner Frosted Glass Squircle -->
+    <path
+        android:pathData="M36,21 L72,21 A15,15 0 0,1 87,36 L87,72 A15,15 0 0,1 72,87 L36,87 A15,15 0 0,1 21,72 L21,36 A15,15 0 0,1 36,21 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="21"
+                android:startY="21"
+                android:endX="87"
+                android:endY="87"
+                android:type="linear">
+                <item android:offset="0.0" android:color="#3BFFFFFF" />
+                <item android:offset="0.5" android:color="#1638BDF8" />
+                <item android:offset="1.0" android:color="#2E818CF8" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Specular Rim -->
+    <path
+        android:pathData="M36,21 L72,21 A15,15 0 0,1 87,36 L87,72 A15,15 0 0,1 72,87 L36,87 A15,15 0 0,1 21,72 L21,36 A15,15 0 0,1 36,21 Z"
+        android:strokeWidth="1.8"
+        android:fillColor="#00000000">
+        <aapt:attr name="android:strokeColor">
+            <gradient
+                android:startX="21"
+                android:startY="21"
+                android:endX="87"
+                android:endY="87"
+                android:type="linear">
+                <item android:offset="0.0" android:color="#E0E0F2FE" />
+                <item android:offset="0.5" android:color="#5538BDF8" />
+                <item android:offset="1.0" android:color="#CCA78BFA" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- 5 Balanced Rounded Pill Soundwave Bars -->
+    <path android:pathData="M35,61 L35,47" android:strokeWidth="6.2" android:strokeLineCap="round" android:strokeColor="#38BDF8" />
+    <path android:pathData="M44.5,68 L44.5,40" android:strokeWidth="6.2" android:strokeLineCap="round" android:strokeColor="#7DD3FC" />
+    <path android:pathData="M54,73 L54,35" android:strokeWidth="6.6" android:strokeLineCap="round" android:strokeColor="#F8FAFC" />
+    <path android:pathData="M63.5,68 L63.5,40" android:strokeWidth="6.2" android:strokeLineCap="round" android:strokeColor="#818CF8" />
+    <path android:pathData="M73,60 L73,48" android:strokeWidth="6.2" android:strokeLineCap="round" android:strokeColor="#A78BFA" />
+
+    <!-- Outer Badge Rim -->
+    <path
+        android:pathData="M24,4 L84,4 A20,20 0 0,1 104,24 L104,84 A20,20 0 0,1 84,104 L24,104 A20,20 0 0,1 4,84 L4,24 A20,20 0 0,1 24,4 Z"
+        android:strokeWidth="1.5"
+        android:fillColor="#00000000"
+        android:strokeColor="#40E0F2FE" />
+</vector>

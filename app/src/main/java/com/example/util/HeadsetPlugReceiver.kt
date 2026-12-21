@@ -1,7 +1,6 @@
 package com.example.util
 
 import android.bluetooth.BluetoothA2dp
-import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothProfile
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -64,22 +63,8 @@ class HeadsetPlugReceiver : BroadcastReceiver() {
             }
 
             AudioManager.ACTION_AUDIO_BECOMING_NOISY -> {
-                // Audio routed to speaker (headphones/BT disconnected)
+                // Audio routed to speaker (headphones/BT audio disconnected)
                 Log.d(TAG, "Audio becoming noisy: pausing playback")
-                if (settings.autoPauseOnHeadphoneUnplug.value) {
-                    playbackManager.pauseOnHeadsetDisconnected()
-                }
-            }
-
-            BluetoothDevice.ACTION_ACL_CONNECTED -> {
-                Log.d(TAG, "Bluetooth ACL connected: evaluating auto-resume")
-                if (settings.autoResumeOnHeadphonePlug.value) {
-                    playbackManager.resumeOnHeadsetConnected()
-                }
-            }
-
-            BluetoothDevice.ACTION_ACL_DISCONNECTED -> {
-                Log.d(TAG, "Bluetooth ACL disconnected: evaluating auto-pause")
                 if (settings.autoPauseOnHeadphoneUnplug.value) {
                     playbackManager.pauseOnHeadsetDisconnected()
                 }

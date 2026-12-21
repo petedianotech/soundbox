@@ -5,9 +5,8 @@
     android:viewportWidth="256"
     android:viewportHeight="256">
 
-  <!-- Audiophile Amber Obsidian Background -->
-  <path
-      android:pathData="M0,0h256v256h-256z">
+  <!-- Deep Sapphire Studio Glass Canvas -->
+  <path android:pathData="M0,0h256v256h-256z">
     <aapt:attr name="android:fillColor">
       <gradient
           android:startX="0"
@@ -15,104 +14,77 @@
           android:endX="256"
           android:endY="256"
           android:type="linear">
-        <item android:offset="0.0" android:color="#FF1A1408"/>
-        <item android:offset="0.5" android:color="#FF0F0C05"/>
-        <item android:offset="1.0" android:color="#FF060502"/>
+        <item android:offset="0.0" android:color="#FF0E1832"/>
+        <item android:offset="0.55" android:color="#FF080E20"/>
+        <item android:offset="1.0" android:color="#FF050812"/>
       </gradient>
     </aapt:attr>
   </path>
 
-  <!-- Gold / Amber Radial Glow -->
-  <path
-      android:pathData="M128,128m-100,0a100,100 0 1,0 200,0a100,100 0 1,0 -200,0">
+  <!-- Soft Indigo & Cyan Ambient Glow -->
+  <path android:pathData="M128,128m-108,0a108,108 0 1,0 216,0a108,108 0 1,0 -216,0">
     <aapt:attr name="android:fillColor">
       <gradient
           android:centerX="128"
           android:centerY="128"
-          android:gradientRadius="100"
+          android:gradientRadius="108"
           android:type="radial">
-        <item android:offset="0.0" android:color="#35FFB300"/>
-        <item android:offset="0.6" android:color="#15FF6D00"/>
+        <item android:offset="0.0" android:color="#3A38BDF8"/>
+        <item android:offset="0.6" android:color="#1CA78BFA"/>
         <item android:offset="1.0" android:color="#00000000"/>
       </gradient>
     </aapt:attr>
   </path>
 
-  <!-- Circular Dial Gauge Border -->
+  <!-- Frosted Glass Acoustic Dial -->
   <path
-      android:pathData="M128,128m-82,0a82,82 0 1,0 164,0a82,82 0 1,0 -164,0"
+      android:pathData="M128,128m-84,0a84,84 0 1,0 168,0a84,84 0 1,0 -168,0"
       android:strokeWidth="2.5"
-      android:strokeColor="#FFB300"
-      android:strokeAlpha="0.4"
-      android:fillColor="#120F08"/>
+      android:strokeColor="#818CF8"
+      android:strokeAlpha="0.45"
+      android:fillColor="#16FFFFFF"/>
 
-  <!-- Dial Tick Marks around Gauge -->
+  <!-- Precision Dial Ticks -->
   <path
-      android:pathData="M60,128 L70,128 M186,128 L196,128 M128,60 L128,70 M128,186 L128,196 M80,80 L88,88 M176,80 L168,88 M80,176 L88,168 M176,176 L168,168"
+      android:pathData="M56,128 L66,128 M190,128 L200,128 M128,56 L128,66 M128,190 L128,200 M78,78 L86,86 M178,78 L170,86 M78,178 L86,170 M178,178 L170,170"
       android:strokeWidth="2"
       android:strokeLineCap="round"
-      android:strokeColor="#FFB300"
-      android:strokeAlpha="0.6"/>
+      android:strokeColor="#E0F2FE"
+      android:strokeAlpha="0.55"/>
 
-  <!-- Digital VU Peak Meter Indicator Arc -->
+  <!-- Studio EQ Arc Gauge (Cyan -> Indigo -> Violet) -->
   <path
-      android:pathData="M78,160 A62,62 0 1,1 178,160"
+      android:pathData="M78,158 A62,62 0 1,1 178,158"
       android:strokeWidth="6"
       android:strokeLineCap="round"
-      android:fillColor="#00000000"
-      android:strokeColor="#76FF03"/>
+      android:fillColor="#00000000">
+    <aapt:attr name="android:strokeColor">
+      <gradient
+          android:startX="78"
+          android:startY="128"
+          android:endX="178"
+          android:endY="128"
+          android:type="linear">
+        <item android:offset="0.0" android:color="#FF38BDF8"/>
+        <item android:offset="0.5" android:color="#FFE0F2FE"/>
+        <item android:offset="1.0" android:color="#FFA78BFA"/>
+      </gradient>
+    </aapt:attr>
+  </path>
 
-  <!-- Dynamic Decibel / Frequency Bars Mascot -->
-  <path
-      android:pathData="M92,136 L92,120"
-      android:strokeWidth="5"
-      android:strokeLineCap="round"
-      android:strokeColor="#76FF03"/>
-  <path
-      android:pathData="M104,142 L104,108"
-      android:strokeWidth="5"
-      android:strokeLineCap="round"
-      android:strokeColor="#76FF03"/>
-  <path
-      android:pathData="M116,146 L116,96"
-      android:strokeWidth="5"
-      android:strokeLineCap="round"
-      android:strokeColor="#FFB300"/>
-  <path
-      android:pathData="M128,148 L128,88"
-      android:strokeWidth="6"
-      android:strokeLineCap="round"
-      android:strokeColor="#FFD54F"/>
-  <path
-      android:pathData="M140,146 L140,96"
-      android:strokeWidth="5"
-      android:strokeLineCap="round"
-      android:strokeColor="#FFB300"/>
-  <path
-      android:pathData="M152,142 L152,108"
-      android:strokeWidth="5"
-      android:strokeLineCap="round"
-      android:strokeColor="#76FF03"/>
-  <path
-      android:pathData="M164,136 L164,120"
-      android:strokeWidth="5"
-      android:strokeLineCap="round"
-      android:strokeColor="#76FF03"/>
+  <!-- Pill Equalizer Bars -->
+  <path android:pathData="M90,136 L90,118" android:strokeWidth="6" android:strokeLineCap="round" android:strokeColor="#38BDF8"/>
+  <path android:pathData="M103,144 L103,108" android:strokeWidth="6" android:strokeLineCap="round" android:strokeColor="#7DD3FC"/>
+  <path android:pathData="M116,150 L116,96" android:strokeWidth="6" android:strokeLineCap="round" android:strokeColor="#E0F2FE"/>
+  <path android:pathData="M129,154 L129,88" android:strokeWidth="7" android:strokeLineCap="round" android:strokeColor="#F8FAFC"/>
+  <path android:pathData="M142,150 L142,96" android:strokeWidth="6" android:strokeLineCap="round" android:strokeColor="#818CF8"/>
+  <path android:pathData="M155,144 L155,108" android:strokeWidth="6" android:strokeLineCap="round" android:strokeColor="#A78BFA"/>
+  <path android:pathData="M168,136 L168,118" android:strokeWidth="6" android:strokeLineCap="round" android:strokeColor="#C084FC"/>
 
-  <!-- Master Gain Needle -->
+  <!-- Bottom Hi-Res Pill Marker -->
   <path
-      android:pathData="M128,138 L152,86"
-      android:strokeWidth="2.5"
+      android:pathData="M108,170 L148,170"
+      android:strokeWidth="4"
       android:strokeLineCap="round"
-      android:strokeColor="#FF3D00"/>
-  <path
-      android:pathData="M128,138m-5,0a5,5 0 1,0 10,0a5,5 0 1,0 -10,0"
-      android:fillColor="#FFB300"/>
-
-  <!-- High-Res Audio Emblem Text Representation -->
-  <path
-      android:pathData="M110,166 L146,166"
-      android:strokeWidth="3"
-      android:strokeLineCap="round"
-      android:strokeColor="#FFB300"/>
+      android:strokeColor="#38BDF8"/>
 </vector>

@@ -2,8 +2,15 @@ package com.example.ui.components
 
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -15,27 +22,35 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.border
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
+import coil.compose.SubcomposeAsyncImage
+import com.example.R
 import com.example.data.model.Song
-import com.example.util.AlbumArtHelper
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.combinedClickable
-import com.example.ui.theme.SoundboxTheme
 import com.example.ui.navigation.sharedSongArt
 import com.example.ui.navigation.sharedSongTitle
+import com.example.ui.theme.SoundboxButtonShapes
+import com.example.ui.theme.SoundboxTheme
+import com.example.util.AlbumArtHelper
+
+private fun formatDurationCompact(durationMs: Long): String {
+    if (durationMs <= 0L) return ""
+    val totalSec = durationMs / 1000L
+    val mins = totalSec / 60L
+    val secs = totalSec % 60L
+    return "%d:%02d".format(mins, secs)
+}
 
 @Composable
 fun SongImagePlaceholder(
@@ -46,11 +61,11 @@ fun SongImagePlaceholder(
     genre: String = "",
     songId: String? = null
 ) {
-    val context = androidx.compose.ui.platform.LocalContext.current
+    val context = LocalContext.current
     val cornerRadius = when {
-        size >= 140f -> 14.dp
-        size >= 72f -> 10.dp
-        else -> 8.dp
+        size >= 140f -> 20.dp
+        size >= 72f -> 14.dp
+        else -> 12.dp
     }
     val shape = RoundedCornerShape(cornerRadius)
     val fallbackArtResId = remember(title, artist, genre, songId) {
@@ -62,11 +77,11 @@ fun SongImagePlaceholder(
             .size(size.dp)
             .clip(shape)
             .border(
-                width = 0.5.dp,
-                color = Color.White.copy(alpha = 0.06f),
+                width = 0.75.dp,
+                color = Color(0x38E0F2FE),
                 shape = shape
             ),
-        color = Color(0xFF0D121B),
+        color = Color(0xFF0A1120),
         shape = shape
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
@@ -76,17 +91,12 @@ fun SongImagePlaceholder(
                 modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Crop
             )
-
-            // Soft studio ambient gradient to add warm audiophile depth
             Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .background(
                         Brush.verticalGradient(
-                            colors = listOf(
-                                Color.Transparent,
-                                Color.Black.copy(alpha = 0.24f)
-                            )
+                            colors = listOf(Color.Transparent, Color.Black.copy(alpha = 0.22f))
                         )
                     )
             )
@@ -105,15 +115,15 @@ fun ArtworkThumbnail(
     genre: String = "",
     path: String = ""
 ) {
-    val context = androidx.compose.ui.platform.LocalContext.current
+    val context = LocalContext.current
     val artworkModel = remember(songId, title, artist, genre, path) {
         AlbumArtHelper.getArtworkModel(context, songId, title, artist, genre, path)
     }
 
     val cornerRadius = when {
-        size >= 140f -> 14.dp
-        size >= 72f -> 10.dp
-        else -> 8.dp
+        size >= 140f -> 20.dp
+        size >= 72f -> 14.dp
+        else -> 12.dp
     }
     val shape = if (isCircle) CircleShape else RoundedCornerShape(cornerRadius)
 
@@ -122,15 +132,15 @@ fun ArtworkThumbnail(
             .size(size.dp)
             .clip(shape)
             .border(
-                width = 0.5.dp,
-                color = Color.White.copy(alpha = 0.06f),
+                width = 0.75.dp,
+                color = Color(0x38E0F2FE),
                 shape = shape
             ),
         shape = shape,
-        color = Color(0xFF0D121B)
+        color = Color(0xFF0A1120)
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
-            coil.compose.SubcomposeAsyncImage(
+            SubcomposeAsyncImage(
                 model = artworkModel,
                 contentDescription = "Song artwork",
                 modifier = Modifier.fillMaxSize(),
@@ -156,21 +166,58 @@ fun ArtworkThumbnail(
                     )
                 }
             )
-
-            // Subtle studio vignette to give deep, luxurious vinyl black levels
             Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .background(
                         Brush.verticalGradient(
-                            colors = listOf(
-                                Color.Transparent,
-                                Color.Black.copy(alpha = 0.20f)
-                            )
+                            colors = listOf(Color.Transparent, Color.Black.copy(alpha = 0.16f))
                         )
                     )
             )
         }
+    }
+}
+
+@Composable
+private fun ActiveEqBars(
+    primaryColor: Color,
+    secondaryColor: Color,
+    modifier: Modifier = Modifier
+) {
+    val infiniteTransition = rememberInfiniteTransition(label = "eqBars")
+    val pulse by infiniteTransition.animateFloat(
+        initialValue = 0.25f,
+        targetValue = 1.0f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(580, easing = LinearEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "eqPulse"
+    )
+    Row(
+        modifier = modifier.height(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+        verticalAlignment = Alignment.Bottom
+    ) {
+        Box(
+            Modifier
+                .width(2.5.dp)
+                .height((4 + 7 * pulse).dp)
+                .background(primaryColor, CircleShape)
+        )
+        Box(
+            Modifier
+                .width(2.5.dp)
+                .height((4 + 8 * (1.25f - pulse).coerceIn(0f, 1f)).dp)
+                .background(secondaryColor, CircleShape)
+        )
+        Box(
+            Modifier
+                .width(2.5.dp)
+                .height((3 + 7 * pulse).dp)
+                .background(primaryColor, CircleShape)
+        )
     }
 }
 
@@ -188,123 +235,134 @@ fun TrackRow(
     extraInfo: String? = null
 ) {
     val colors = SoundboxTheme.colors
-    Surface(
-        color = if (isSelected) {
-            colors.accentCyan.copy(alpha = 0.18f)
-        } else if (isPlaying) {
-            colors.surfaceElevated
-        } else {
-            Color.Transparent
-        },
+    val rowShape = RoundedCornerShape(18.dp)
+    val rowBg = when {
+        isSelected -> Brush.horizontalGradient(
+            listOf(colors.accentCyan.copy(alpha = 0.24f), colors.accentIndigo.copy(alpha = 0.14f))
+        )
+        isPlaying -> Brush.horizontalGradient(
+            listOf(colors.accentCyan.copy(alpha = 0.18f), colors.accentIndigo.copy(alpha = 0.12f))
+        )
+        else -> Brush.horizontalGradient(
+            if (colors.isDark) listOf(Color(0x14FFFFFF), Color(0x0AFFFFFF))
+            else listOf(Color(0x88FFFFFF), Color(0x55FFFFFF))
+        )
+    }
+    val borderColor = when {
+        isSelected || isPlaying -> colors.accentCyan.copy(alpha = 0.55f)
+        else -> colors.glassBorder.copy(alpha = if (colors.isDark) 0.28f else 0.55f)
+    }
+
+    val safeArtist = song.artist.takeIf {
+        it.isNotBlank() && !it.equals("<unknown>", ignoreCase = true)
+    } ?: "Unknown Artist"
+    val safeAlbum = song.album.takeIf {
+        it.isNotBlank() && !it.equals("<unknown>", ignoreCase = true)
+    }
+    val durationLabel = remember(song.duration) { formatDurationCompact(song.duration) }
+
+    Box(
         modifier = modifier
             .fillMaxWidth()
-            .combinedClickable(
-                onClick = onClick,
-                onLongClick = onLongClick
-            )
+            .padding(horizontal = 14.dp, vertical = 4.dp)
+            .clip(rowShape)
+            .background(rowBg, rowShape)
+            .border(0.8.dp, borderColor, rowShape)
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
     ) {
-        val colors = SoundboxTheme.colors
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 9.dp),
+                .padding(start = 10.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            ArtworkThumbnail(
-                songId = song.id,
-                title = song.title,
-                artist = song.artist,
-                genre = song.genre,
-                path = song.path,
-                size = 48f,
-                modifier = Modifier.sharedSongArt(song.id)
-            )
+            Box(contentAlignment = Alignment.Center) {
+                ArtworkThumbnail(
+                    songId = song.id,
+                    title = song.title,
+                    artist = safeArtist,
+                    genre = song.genre,
+                    path = song.path,
+                    size = 50f,
+                    modifier = Modifier.sharedSongArt(song.id)
+                )
+                if (isPlaying) {
+                    Box(
+                        modifier = Modifier
+                            .size(50.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(Color.Black.copy(alpha = 0.48f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        ActiveEqBars(
+                            primaryColor = colors.accentCyan,
+                            secondaryColor = colors.accentViolet
+                        )
+                    }
+                }
+            }
 
-            Spacer(modifier = Modifier.width(14.dp))
+            Spacer(modifier = Modifier.width(12.dp))
 
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = song.title,
                     style = MaterialTheme.typography.titleMedium.copy(
-                        fontWeight = if (isPlaying) FontWeight.Black else FontWeight.Bold,
-                        letterSpacing = 0.3.sp
+                        fontWeight = if (isPlaying) FontWeight.Bold else FontWeight.SemiBold,
+                        fontSize = 15.sp,
+                        letterSpacing = 0.1.sp
                     ),
                     color = if (isPlaying) colors.accentCyan else colors.textPrimary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.sharedSongTitle(song.id)
                 )
-                Spacer(modifier = Modifier.height(2.dp))
+                Spacer(modifier = Modifier.height(3.dp))
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    if (isPlaying) {
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(3.dp))
-                                .background(colors.accentCyan.copy(alpha = 0.16f))
-                                .border(0.5.dp, colors.accentCyan.copy(alpha = 0.5f), RoundedCornerShape(3.dp))
-                                .padding(horizontal = 4.dp, vertical = 1.dp)
-                        ) {
-                            Text(
-                                text = "PLAYING",
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontWeight = FontWeight.Black,
-                                    fontSize = 7.sp,
-                                    letterSpacing = 0.5.sp
-                                ),
-                                color = colors.accentCyan
-                            )
-                        }
-                    }
-                    val subtitleText = if (!extraInfo.isNullOrEmpty()) {
-                        "${song.artist} • $extraInfo"
-                    } else {
-                        "${song.artist} • ${song.album}"
+                    val subtitleText = when {
+                        !extraInfo.isNullOrEmpty() -> "$safeArtist • $extraInfo"
+                        !safeAlbum.isNullOrBlank() -> "$safeArtist • $safeAlbum"
+                        else -> safeArtist
                     }
                     Text(
                         text = subtitleText,
-                        style = MaterialTheme.typography.bodySmall,
+                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
                         color = colors.textSecondary,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
                     )
-                    if (song.rating > 0) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(1.dp),
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(4.dp))
-                                .background(Color(0xFFFFD700).copy(alpha = 0.12f))
-                                .padding(horizontal = 4.dp, vertical = 1.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Star,
-                                contentDescription = null,
-                                tint = Color(0xFFFFD700),
-                                modifier = Modifier.size(10.dp)
-                            )
-                            Text(
-                                text = "${song.rating}★",
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 8.sp
-                                ),
-                                color = Color(0xFFFFD700)
-                            )
-                        }
+                    if (durationLabel.isNotEmpty()) {
+                        Text(
+                            text = "• $durationLabel",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Medium
+                            ),
+                            color = colors.textMuted,
+                            maxLines = 1
+                        )
                     }
                 }
             }
 
-            Surface(
+            // 48dp accessible circular pill hit targets
+            IconButton(
                 onClick = onFavoriteToggle,
-                shape = com.example.ui.theme.SoundboxButtonShapes.CompactIcon,
-                color = if (song.isFavorite) colors.accentCyan.copy(alpha = 0.12f) else Color.Transparent,
-                modifier = Modifier.size(36.dp)
+                modifier = Modifier.size(48.dp)
             ) {
-                Box(contentAlignment = Alignment.Center) {
+                Box(
+                    modifier = Modifier
+                        .size(34.dp)
+                        .clip(CircleShape)
+                        .background(
+                            if (song.isFavorite) colors.accentCyan.copy(alpha = 0.18f) else Color.Transparent
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
                     Icon(
                         imageVector = if (song.isFavorite) Icons.Default.ThumbUp else Icons.Outlined.ThumbUp,
                         contentDescription = if (song.isFavorite) "Unlike song" else "Like song",
@@ -314,22 +372,16 @@ fun TrackRow(
                 }
             }
 
-            Spacer(modifier = Modifier.width(2.dp))
-
-            Surface(
+            IconButton(
                 onClick = onMenuClick,
-                shape = com.example.ui.theme.SoundboxButtonShapes.CompactIcon,
-                color = Color.Transparent,
-                modifier = Modifier.size(36.dp)
+                modifier = Modifier.size(48.dp)
             ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = Icons.Default.MoreVert,
-                        contentDescription = "Song options",
-                        tint = colors.textMuted,
-                        modifier = Modifier.size(19.dp)
-                    )
-                }
+                Icon(
+                    imageVector = Icons.Default.MoreVert,
+                    contentDescription = "Song options",
+                    tint = colors.textMuted,
+                    modifier = Modifier.size(19.dp)
+                )
             }
         }
     }
@@ -359,33 +411,34 @@ fun MiniPlayer(
         currentSong?.let { song ->
             val colors = SoundboxTheme.colors
             var offsetX by remember { mutableFloatStateOf(0f) }
-            val swipeThreshold = 120f
-            val context = androidx.compose.ui.platform.LocalContext.current
+            val swipeThreshold = 110f
+            val capsuleShape = RoundedCornerShape(26.dp)
 
-            // Pulsing animation for subtle waveform / glow
-            val infiniteTransition = rememberInfiniteTransition(label = "miniWave")
-            val wavePulse by infiniteTransition.animateFloat(
-                initialValue = 0.35f,
-                targetValue = 1f,
-                animationSpec = infiniteRepeatable(
-                    animation = tween(650, easing = LinearEasing),
-                    repeatMode = RepeatMode.Reverse
-                ),
-                label = "wavePulse"
+            val glassFill = Brush.linearGradient(
+                if (colors.isDark) {
+                    listOf(Color(0xD815203A), Color(0xCC0D1428))
+                } else {
+                    listOf(Color(0xEBFFFFFF), Color(0xD9EAF2FE))
+                }
+            )
+            val borderBrush = Brush.linearGradient(
+                listOf(
+                    colors.glassBorder,
+                    colors.accentIndigo.copy(alpha = 0.28f)
+                )
             )
 
-            Surface(
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .offset { androidx.compose.ui.unit.IntOffset(offsetX.toInt(), 0) }
+                    .padding(horizontal = 12.dp, vertical = 8.dp)
+                    .offset { IntOffset(offsetX.toInt(), 0) }
                     .pointerInput(song.id) {
                         detectHorizontalDragGestures(
                             onDragEnd = {
                                 if (offsetX > swipeThreshold) {
-                                    // Swiped Right -> Previous
                                     onSkipPrevious?.invoke()
                                 } else if (offsetX < -swipeThreshold) {
-                                    // Swiped Left -> Next
                                     onSkipNext()
                                 }
                                 offsetX = 0f
@@ -393,61 +446,25 @@ fun MiniPlayer(
                             onDragCancel = { offsetX = 0f },
                             onHorizontalDrag = { change, dragAmount ->
                                 change.consume()
-                                offsetX = (offsetX + dragAmount).coerceIn(-250f, 250f)
+                                offsetX = (offsetX + dragAmount).coerceIn(-220f, 220f)
                             }
                         )
                     }
-                    .clickable { onOpenNowPlaying() },
-                shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
-                color = colors.miniPlayerBackground,
-                border = androidx.compose.foundation.BorderStroke(1.dp, colors.border.copy(alpha = 0.8f)),
-                tonalElevation = 8.dp,
-                shadowElevation = 16.dp
+                    .clip(capsuleShape)
+                    .background(glassFill, capsuleShape)
+                    .border(1.dp, borderBrush, capsuleShape)
+                    .clickable { onOpenNowPlaying() }
             ) {
                 Column(modifier = Modifier.fillMaxWidth()) {
-                    // INTERACTIVE PROGRESS & MICRO-WAVEFORM BAR
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(6.dp)
-                            .background(colors.borderSubtle)
-                            .pointerInput(onSeekProgress) {
-                                if (onSeekProgress != null) {
-                                    detectTapGestures { offset ->
-                                        val newProgress = (offset.x / size.width.toFloat()).coerceIn(0f, 1f)
-                                        onSeekProgress(newProgress)
-                                    }
-                                }
-                            }
-                    ) {
-                        // Dynamic gradient fill for progress
-                        Box(
-                            modifier = Modifier
-                                .fillMaxHeight()
-                                .fillMaxWidth(progress.coerceIn(0f, 1f))
-                                .background(
-                                    Brush.horizontalGradient(
-                                        colors = listOf(
-                                            colors.accentCyan,
-                                            colors.accentLime
-                                        )
-                                    )
-                                )
-                        )
-                    }
-
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 9.dp),
+                            .padding(start = 10.dp, end = 10.dp, top = 8.dp, bottom = 6.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        // ARTWORK WITH LIVE PLAYING BADGE
                         Box(
                             modifier = Modifier
                                 .size(48.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .border(1.dp, colors.borderSubtle, RoundedCornerShape(12.dp))
                                 .sharedSongArt(song.id)
                         ) {
                             ArtworkThumbnail(
@@ -457,25 +474,12 @@ fun MiniPlayer(
                                 genre = song.genre,
                                 path = song.path,
                                 size = 48f,
-                                isCircle = false
+                                isCircle = true
                             )
-
-                            if (isPlaying) {
-                                Box(
-                                    modifier = Modifier
-                                        .align(Alignment.BottomEnd)
-                                        .padding(3.dp)
-                                        .size(10.dp)
-                                        .clip(CircleShape)
-                                        .background(colors.accentCyan)
-                                        .border(1.5.dp, Color.Black, CircleShape)
-                                )
-                            }
                         }
 
                         Spacer(modifier = Modifier.width(12.dp))
 
-                        // TRACK INFO & LIVE BITRATE / FORMAT PILL
                         Column(
                             modifier = Modifier.weight(1f),
                             verticalArrangement = Arrangement.Center
@@ -488,7 +492,7 @@ fun MiniPlayer(
                                     text = song.title,
                                     style = MaterialTheme.typography.bodyMedium.copy(
                                         fontWeight = FontWeight.Bold,
-                                        letterSpacing = 0.2.sp
+                                        letterSpacing = 0.1.sp
                                     ),
                                     color = colors.textPrimary,
                                     maxLines = 1,
@@ -497,155 +501,117 @@ fun MiniPlayer(
                                         .weight(1f, fill = false)
                                         .sharedSongTitle(song.id)
                                 )
-
-                                // Micro Equalizer Waves indicator when active
                                 if (isPlaying) {
-                                    Row(
-                                        horizontalArrangement = Arrangement.spacedBy(1.5.dp),
-                                        verticalAlignment = Alignment.Bottom,
-                                        modifier = Modifier.height(10.dp)
-                                    ) {
-                                        Box(
-                                            modifier = Modifier
-                                                .width(2.dp)
-                                                .height((6 * wavePulse + 3).dp)
-                                                .background(colors.accentCyan, CircleShape)
-                                        )
-                                        Box(
-                                            modifier = Modifier
-                                                .width(2.dp)
-                                                .height((8 * (1.35f - wavePulse) + 2).dp)
-                                                .background(colors.accentLime, CircleShape)
-                                        )
-                                        Box(
-                                            modifier = Modifier
-                                                .width(2.dp)
-                                                .height((7 * wavePulse + 2).dp)
-                                                .background(colors.accentCyan, CircleShape)
-                                        )
-                                    }
+                                    ActiveEqBars(
+                                        primaryColor = colors.accentCyan,
+                                        secondaryColor = colors.accentIndigo
+                                    )
                                 }
                             }
-
                             Spacer(modifier = Modifier.height(2.dp))
-
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                val displayArtist = song.artist.takeIf {
-                                    it.isNotBlank() && !it.equals("<unknown>", ignoreCase = true)
-                                } ?: "Unknown Artist"
-                                Text(
-                                    text = displayArtist,
-                                    style = MaterialTheme.typography.bodySmall.copy(
-                                        fontSize = 11.5.sp,
-                                        fontWeight = FontWeight.Medium
-                                    ),
-                                    color = colors.textMuted,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f, fill = false)
-                                )
-
-                                // Audio Quality Tag
-                                Surface(
-                                    shape = RoundedCornerShape(4.dp),
-                                    color = colors.accentCyan.copy(alpha = 0.12f)
-                                ) {
-                                    Text(
-                                        text = if (song.path.endsWith(".flac", ignoreCase = true)) "FLAC 24-BIT" else "320 KBPS",
-                                        style = MaterialTheme.typography.labelSmall.copy(
-                                            fontSize = 8.5.sp,
-                                            fontWeight = FontWeight.Bold
-                                        ),
-                                        color = colors.accentCyan,
-                                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)
-                                    )
-                                }
-                            }
+                            val displayArtist = song.artist.takeIf {
+                                it.isNotBlank() && !it.equals("<unknown>", ignoreCase = true)
+                            } ?: "Unknown Artist"
+                            Text(
+                                text = displayArtist,
+                                style = MaterialTheme.typography.bodySmall.copy(
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Medium
+                                ),
+                                color = colors.textMuted,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
 
-                        Spacer(modifier = Modifier.width(6.dp))
-
-                        // OPTIONAL LIKE QUICK TOGGLE
-                        if (onFavoriteToggle != null) {
-                            Surface(
-                                onClick = onFavoriteToggle,
-                                shape = CircleShape,
-                                color = if (isFavorite) colors.accentCyan.copy(alpha = 0.14f) else Color.Transparent,
-                                modifier = Modifier.size(38.dp)
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Icon(
-                                        imageVector = if (isFavorite) Icons.Default.ThumbUp else Icons.Outlined.ThumbUp,
-                                        contentDescription = if (isFavorite) "Unlike song" else "Like song",
-                                        tint = if (isFavorite) colors.accentCyan else colors.textMuted,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                }
-                            }
-                            Spacer(modifier = Modifier.width(4.dp))
-                        }
-
-                        // PREVIOUS BUTTON (If handler provided)
                         if (onSkipPrevious != null) {
-                            Surface(
+                            GlassIconButton(
                                 onClick = onSkipPrevious,
-                                shape = CircleShape,
-                                color = colors.surfaceElevated.copy(alpha = 0.75f),
-                                modifier = Modifier.size(38.dp)
+                                visualSize = 36.dp
                             ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Icon(
-                                        painter = painterResource(id = com.example.R.drawable.ic_sb_skip_prev),
-                                        contentDescription = "Previous Song",
-                                        tint = colors.textPrimary,
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                }
+                                Icon(
+                                    painter = painterResource(id = R.drawable.ic_sb_skip_prev),
+                                    contentDescription = "Previous song",
+                                    tint = colors.textPrimary,
+                                    modifier = Modifier.size(18.dp)
+                                )
                             }
-                            Spacer(modifier = Modifier.width(6.dp))
                         }
 
-                        // PLAY / PAUSE BUTTON (Soft prominent rounded-icon control)
-                        Surface(
-                            onClick = onPlayPause,
-                            shape = CircleShape,
-                            shadowElevation = 2.dp,
-                            color = colors.accentCyan,
-                            modifier = Modifier.size(44.dp)
+                        // Primary circular pill play/pause control
+                        Box(
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .size(48.dp)
+                                .clip(CircleShape)
+                                .clickable(onClick = onPlayPause),
+                            contentAlignment = Alignment.Center
                         ) {
-                            Box(contentAlignment = Alignment.Center) {
+                            Box(
+                                modifier = Modifier
+                                    .size(44.dp)
+                                    .clip(CircleShape)
+                                    .background(
+                                        Brush.linearGradient(
+                                            listOf(colors.accentCyan, colors.accentIndigo)
+                                        ),
+                                        CircleShape
+                                    )
+                                    .border(0.8.dp, Color(0x66FFFFFF), CircleShape),
+                                contentAlignment = Alignment.Center
+                            ) {
                                 Icon(
                                     painter = painterResource(
-                                        id = if (isPlaying) com.example.R.drawable.ic_sb_pause else com.example.R.drawable.ic_sb_play
+                                        id = if (isPlaying) R.drawable.ic_sb_pause else R.drawable.ic_sb_play
                                     ),
                                     contentDescription = if (isPlaying) "Pause" else "Play",
-                                    tint = Color.Black,
+                                    tint = if (colors.isDark) Color(0xFF041423) else Color.White,
                                     modifier = Modifier.size(22.dp)
                                 )
                             }
                         }
 
-                        Spacer(modifier = Modifier.width(6.dp))
-
-                        // SKIP NEXT BUTTON
-                        Surface(
+                        GlassIconButton(
                             onClick = onSkipNext,
-                            shape = CircleShape,
-                            color = colors.surfaceElevated.copy(alpha = 0.75f),
-                            modifier = Modifier.size(38.dp)
+                            visualSize = 36.dp
                         ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    painter = painterResource(id = com.example.R.drawable.ic_sb_skip_next),
-                                    contentDescription = "Next Song",
-                                    tint = colors.textPrimary,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            }
+                            Icon(
+                                painter = painterResource(id = R.drawable.ic_sb_skip_next),
+                                contentDescription = "Next song",
+                                tint = colors.textPrimary,
+                                modifier = Modifier.size(18.dp)
+                            )
                         }
+                    }
+
+                    // Slim luminous interactive progress bar along bottom inside pill
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 20.dp)
+                            .padding(bottom = 6.dp)
+                            .height(4.dp)
+                            .clip(CircleShape)
+                            .background(colors.borderSubtle)
+                            .pointerInput(onSeekProgress) {
+                                if (onSeekProgress != null) {
+                                    detectTapGestures { offset ->
+                                        onSeekProgress((offset.x / size.width.toFloat()).coerceIn(0f, 1f))
+                                    }
+                                }
+                            }
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxHeight()
+                                .fillMaxWidth(progress.coerceIn(0f, 1f))
+                                .clip(CircleShape)
+                                .background(
+                                    Brush.horizontalGradient(
+                                        listOf(colors.accentCyan, colors.accentViolet)
+                                    )
+                                )
+                        )
                     }
                 }
             }
@@ -661,6 +627,7 @@ fun EmptyPlaceholder(
     actionText: String? = null,
     onActionClick: (() -> Unit)? = null
 ) {
+    val colors = SoundboxTheme.colors
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -668,20 +635,18 @@ fun EmptyPlaceholder(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Surface(
+        GlassCard(
             shape = CircleShape,
-            color = MaterialTheme.colorScheme.primaryContainer,
-            modifier = Modifier.size(80.dp)
+            elevated = true,
+            accentTint = colors.accentCyan,
+            modifier = Modifier.size(88.dp)
         ) {
-            Box(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center
-            ) {
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
                     modifier = Modifier.size(40.dp),
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer
+                    tint = colors.accentCyan
                 )
             }
         }
@@ -689,24 +654,23 @@ fun EmptyPlaceholder(
         Text(
             text = title,
             style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-            color = MaterialTheme.colorScheme.onSurface
+            color = colors.textPrimary,
+            textAlign = TextAlign.Center
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(
             text = subtitle,
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.align(Alignment.CenterHorizontally),
-            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+            color = colors.textSecondary,
+            textAlign = TextAlign.Center
         )
         if (actionText != null && onActionClick != null) {
             Spacer(modifier = Modifier.height(24.dp))
-            Button(
+            GlassPillButton(
+                text = actionText,
                 onClick = onActionClick,
-                shape = com.example.ui.theme.SoundboxButtonShapes.StandardAction
-            ) {
-                Text(text = actionText, fontWeight = FontWeight.Bold)
-            }
+                filled = true
+            )
         }
     }
 }
@@ -718,32 +682,27 @@ fun StarRatingBar(
     modifier: Modifier = Modifier,
     maxStars: Int = 5,
     starSize: Int = 28,
-    activeColor: Color = Color(0xFFFFD700),
-    inactiveColor: Color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f),
+    activeColor: Color = Color(0xFF38BDF8),
+    inactiveColor: Color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f),
     readOnly: Boolean = false
 ) {
     Row(
         modifier = modifier,
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp)
+        horizontalArrangement = Arrangement.spacedBy(2.dp)
     ) {
         for (i in 1..maxStars) {
             val isFilled = i <= rating
             val icon = if (isFilled) Icons.Default.Star else Icons.Default.StarOutline
             val tint = if (isFilled) activeColor else inactiveColor
-            
             IconButton(
                 onClick = {
                     if (!readOnly) {
-                        if (rating == i) {
-                            onRatingChanged(0) // Toggle off to 0
-                        } else {
-                            onRatingChanged(i)
-                        }
+                        onRatingChanged(if (rating == i) 0 else i)
                     }
                 },
                 enabled = !readOnly,
-                modifier = Modifier.size((starSize + 12).dp)
+                modifier = Modifier.size(48.dp)
             ) {
                 Icon(
                     imageVector = icon,
@@ -755,4 +714,3 @@ fun StarRatingBar(
         }
     }
 }
-

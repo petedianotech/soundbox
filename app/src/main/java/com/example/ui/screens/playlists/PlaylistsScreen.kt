@@ -64,14 +64,17 @@ fun PlaylistsScreen(
     }
 
     Scaffold(
+        containerColor = Color.Transparent,
         snackbarHost = { SnackbarHost(snackbarHostState) },
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = { showCreateDialog = true },
+                shape = CircleShape,
                 icon = { Icon(Icons.Default.Add, contentDescription = "Create New Playlist") },
                 text = { Text("New Playlist", fontWeight = FontWeight.Bold) },
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary
+                containerColor = com.example.ui.theme.SoundboxTheme.colors.accentCyan,
+                contentColor = if (com.example.ui.theme.SoundboxTheme.colors.isDark) Color(0xFF041423) else Color.White,
+                modifier = Modifier.padding(bottom = 78.dp)
             )
         }
     ) { innerPadding ->
@@ -89,20 +92,20 @@ fun PlaylistsScreen(
                         .padding(bottom = 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    FilterChip(
+                    com.example.ui.components.GlassPillChip(
+                        label = "All",
                         selected = selectedTab == 0,
-                        onClick = { selectedTab = 0 },
-                        label = { Text("All") }
+                        onClick = { selectedTab = 0 }
                     )
-                    FilterChip(
+                    com.example.ui.components.GlassPillChip(
+                        label = "Smart (${smartPlaylists.size})",
                         selected = selectedTab == 1,
-                        onClick = { selectedTab = 1 },
-                        label = { Text("Smart Playlists (${smartPlaylists.size})") }
+                        onClick = { selectedTab = 1 }
                     )
-                    FilterChip(
+                    com.example.ui.components.GlassPillChip(
+                        label = "Mine (${playlists.size})",
                         selected = selectedTab == 2,
-                        onClick = { selectedTab = 2 },
-                        label = { Text("My Playlists (${playlists.size})") }
+                        onClick = { selectedTab = 2 }
                     )
                 }
             }
@@ -559,20 +562,18 @@ fun SmartPlaylistGridCard(
     onClick: () -> Unit,
     onPlayClick: () -> Unit
 ) {
-    Card(
-        modifier = modifier
-            .fillMaxWidth()
-            .clickable { onClick() },
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
-        ),
-        shape = RoundedCornerShape(16.dp)
+    val skin = com.example.ui.theme.SoundboxTheme.colors
+    com.example.ui.components.GlassCard(
+        modifier = modifier.fillMaxWidth(),
+        shape = com.example.ui.theme.SoundboxButtonShapes.GlassCard,
+        accentTint = smartPlaylist.tintColor,
+        onClick = onClick,
+        contentPadding = PaddingValues(14.dp)
     ) {
         Column(
             modifier = Modifier
-                .padding(14.dp)
                 .fillMaxWidth()
-                .height(130.dp),
+                .height(126.dp),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
             Row(
@@ -625,9 +626,9 @@ fun SmartPlaylistGridCard(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = "${smartPlaylist.trackCount} tracks",
+                    text = "${smartPlaylist.trackCount} songs",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = skin.textSecondary
                 )
             }
         }

@@ -1,9 +1,103 @@
 <?xml version="1.0" encoding="utf-8"?>
-<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item
-        android:width="66dp"
-        android:height="66dp"
-        android:drawable="@drawable/ic_art_soundbox_neon"
-        android:gravity="center" />
-</layer-list>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
 
+    <!-- All artwork strictly within the 66dp adaptive safe zone [21..87] -->
+
+    <!-- Outer Frosted Glass Halo Ring -->
+    <path
+        android:pathData="M54,54m-31,0a31,31 0 1,0 62,0a31,31 0 1,0 -62,0"
+        android:strokeWidth="1.2"
+        android:strokeAlpha="0.35"
+        android:fillColor="#00000000">
+        <aapt:attr name="android:strokeColor">
+            <gradient
+                android:startX="23"
+                android:startY="23"
+                android:endX="85"
+                android:endY="85"
+                android:type="linear">
+                <item android:offset="0.0" android:color="#FF7DD3FC" />
+                <item android:offset="1.0" android:color="#FFA78BFA" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Frosted Glass Rounded Chamber (Pill-corner Squircle) -->
+    <path
+        android:pathData="M39,26 L69,26 A13,13 0 0,1 82,39 L82,69 A13,13 0 0,1 69,82 L39,82 A13,13 0 0,1 26,69 L26,39 A13,13 0 0,1 39,26 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="26"
+                android:startY="26"
+                android:endX="82"
+                android:endY="82"
+                android:type="linear">
+                <item android:offset="0.0" android:color="#40FFFFFF" />
+                <item android:offset="0.48" android:color="#1A38BDF8" />
+                <item android:offset="1.0" android:color="#30818CF8" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Luminous Glass Specular Border -->
+    <path
+        android:pathData="M39,26 L69,26 A13,13 0 0,1 82,39 L82,69 A13,13 0 0,1 69,82 L39,82 A13,13 0 0,1 26,69 L26,39 A13,13 0 0,1 39,26 Z"
+        android:strokeWidth="1.6"
+        android:fillColor="#00000000">
+        <aapt:attr name="android:strokeColor">
+            <gradient
+                android:startX="26"
+                android:startY="26"
+                android:endX="82"
+                android:endY="82"
+                android:type="linear">
+                <item android:offset="0.0" android:color="#DDE0F2FE" />
+                <item android:offset="0.5" android:color="#5538BDF8" />
+                <item android:offset="1.0" android:color="#CCA78BFA" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Top Diagonal Frosted Sheen -->
+    <path
+        android:pathData="M39,27 L69,27 A12,12 0 0,1 81,39 L81,48 Q54,59 27,50 L27,39 A12,12 0 0,1 39,27 Z"
+        android:fillColor="#FFFFFF"
+        android:fillAlpha="0.14" />
+
+    <!-- Rounded Acoustic Soundwave Bars Forming a Dynamic Play Contour -->
+    <!-- Bar 1 (Left Cyan) -->
+    <path
+        android:pathData="M38,60 L38,48"
+        android:strokeWidth="5.4"
+        android:strokeLineCap="round"
+        android:strokeColor="#38BDF8" />
+    <!-- Bar 2 (Inner Left Sky) -->
+    <path
+        android:pathData="M46,66 L46,42"
+        android:strokeWidth="5.4"
+        android:strokeLineCap="round"
+        android:strokeColor="#7DD3FC" />
+    <!-- Bar 3 (Center Peak Crisp Ice White) -->
+    <path
+        android:pathData="M54,70 L54,38"
+        android:strokeWidth="5.8"
+        android:strokeLineCap="round"
+        android:strokeColor="#F8FAFC" />
+    <!-- Bar 4 (Inner Right Indigo) -->
+    <path
+        android:pathData="M62,65 L62,43"
+        android:strokeWidth="5.4"
+        android:strokeLineCap="round"
+        android:strokeColor="#818CF8" />
+    <!-- Bar 5 (Right Violet) -->
+    <path
+        android:pathData="M70,58 L70,50"
+        android:strokeWidth="5.4"
+        android:strokeLineCap="round"
+        android:strokeColor="#A78BFA" />
+</vector>

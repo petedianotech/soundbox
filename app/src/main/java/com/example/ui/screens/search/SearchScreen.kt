@@ -32,8 +32,12 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ui.components.EmptyPlaceholder
+import com.example.ui.components.GlassBackground
+import com.example.ui.components.GlassCard
+import com.example.ui.components.GlassIconButton
 import com.example.ui.components.MiniPlayer
 import com.example.ui.components.TrackRow
+import com.example.ui.theme.SoundboxButtonShapes
 import com.example.ui.theme.SoundboxTheme
 import com.example.ui.viewmodel.MusicViewModel
 
@@ -77,10 +81,7 @@ fun SearchScreen(
         focusRequester.requestFocus()
     }
 
-    Surface(
-        modifier = Modifier.fillMaxSize(),
-        color = colors.background
-    ) {
+    GlassBackground(modifier = Modifier.fillMaxSize()) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -89,22 +90,21 @@ fun SearchScreen(
             Column(
                 modifier = Modifier.fillMaxSize()
             ) {
-                // Header Row containing Search input
+                // Header Row containing pill glass Search input
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     if (onBackClick != null) {
-                        IconButton(
-                            onClick = onBackClick,
-                            modifier = Modifier.padding(end = 6.dp)
-                        ) {
+                        GlassIconButton(onClick = onBackClick) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                                 contentDescription = "Back",
-                                tint = colors.textPrimary
+                                tint = colors.textPrimary,
+                                modifier = Modifier.size(19.dp)
                             )
                         }
                     }
@@ -117,7 +117,7 @@ fun SearchScreen(
                             .focusRequester(focusRequester),
                         placeholder = {
                             Text(
-                                "Search tracks, artists, albums...",
+                                "Search songs, artists, albums...",
                                 color = colors.textSecondary,
                                 fontSize = 14.sp
                             )
@@ -125,7 +125,7 @@ fun SearchScreen(
                         leadingIcon = {
                             Icon(
                                 Icons.Default.Search,
-                                contentDescription = "Search Icon",
+                                contentDescription = "Search",
                                 tint = colors.accentCyan
                             )
                         },
@@ -134,7 +134,7 @@ fun SearchScreen(
                                 IconButton(onClick = { searchQuery = "" }) {
                                     Icon(
                                         Icons.Default.Close,
-                                        contentDescription = "Clear Search",
+                                        contentDescription = "Clear search",
                                         tint = colors.accentCyan
                                     )
                                 }
@@ -152,14 +152,14 @@ fun SearchScreen(
                                 }
                             }
                         ),
-                        shape = RoundedCornerShape(12.dp),
+                        shape = CircleShape,
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedTextColor = colors.textPrimary,
                             unfocusedTextColor = colors.textPrimary,
-                            focusedContainerColor = colors.surface,
-                            unfocusedContainerColor = colors.surface,
-                            focusedBorderColor = colors.accentCyan,
-                            unfocusedBorderColor = colors.border
+                            focusedContainerColor = colors.glassFillElevated,
+                            unfocusedContainerColor = colors.glassFill,
+                            focusedBorderColor = colors.accentCyan.copy(alpha = 0.85f),
+                            unfocusedBorderColor = colors.glassBorder
                         )
                     )
                 }
@@ -188,52 +188,48 @@ fun SearchScreen(
                                         modifier = Modifier.size(16.dp)
                                     )
                                     Text(
-                                        text = "RECENT SEARCHES",
-                                        style = MaterialTheme.typography.labelSmall.copy(
-                                            fontWeight = FontWeight.Black,
-                                            letterSpacing = 1.2.sp,
-                                            fontFamily = FontFamily.Monospace
+                                        text = "Recent searches",
+                                        style = MaterialTheme.typography.titleSmall.copy(
+                                            fontWeight = FontWeight.SemiBold
                                         ),
-                                        color = colors.accentCyan
+                                        color = colors.textPrimary
                                     )
                                 }
                                 TextButton(
                                     onClick = { viewModel.clearSearchHistory() },
-                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                                    shape = CircleShape,
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
                                 ) {
                                     Text(
-                                        "Clear All",
+                                        "Clear all",
                                         style = MaterialTheme.typography.labelMedium,
                                         color = MaterialTheme.colorScheme.error
                                     )
                                 }
                             }
 
-                            Spacer(modifier = Modifier.height(8.dp))
+                            Spacer(modifier = Modifier.height(6.dp))
 
                             searchHistory.forEach { historyQuery ->
-                                Surface(
-                                    shape = com.example.ui.theme.SoundboxButtonShapes.SmallAction,
-                                    color = colors.surface,
-                                    border = androidx.compose.foundation.BorderStroke(1.dp, colors.border),
+                                GlassCard(
+                                    shape = SoundboxButtonShapes.GlassCard,
+                                    onClick = {
+                                        searchQuery = historyQuery
+                                        viewModel.addSearchQuery(historyQuery)
+                                    },
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(vertical = 4.dp)
-                                        .clickable {
-                                            searchQuery = historyQuery
-                                            viewModel.addSearchQuery(historyQuery)
-                                        }
+                                        .padding(vertical = 4.dp),
+                                    contentPadding = PaddingValues(start = 14.dp, end = 4.dp, top = 4.dp, bottom = 4.dp)
                                 ) {
                                     Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                                        modifier = Modifier.fillMaxWidth(),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Icon(
                                             imageVector = Icons.Default.History,
-                                            contentDescription = "History",
-                                            tint = colors.textSecondary,
+                                            contentDescription = null,
+                                            tint = colors.accentCyan.copy(alpha = 0.85f),
                                             modifier = Modifier.size(18.dp)
                                         )
                                         Spacer(modifier = Modifier.width(12.dp))
@@ -244,14 +240,13 @@ fun SearchScreen(
                                             modifier = Modifier.weight(1f)
                                         )
                                         IconButton(
-                                            onClick = { viewModel.removeSearchQuery(historyQuery) },
-                                            modifier = Modifier.size(24.dp)
+                                            onClick = { viewModel.removeSearchQuery(historyQuery) }
                                         ) {
                                             Icon(
                                                 imageVector = Icons.Default.Close,
-                                                contentDescription = "Delete from history",
+                                                contentDescription = "Remove search",
                                                 tint = colors.textSecondary,
-                                                modifier = Modifier.size(16.dp)
+                                                modifier = Modifier.size(18.dp)
                                             )
                                         }
                                     }
@@ -260,15 +255,15 @@ fun SearchScreen(
                         }
                     } else {
                         EmptyPlaceholder(
-                            title = "Search Soundbox",
-                            subtitle = "Instant search across songs, artists, albums, and directory paths.",
+                            title = "Search your library",
+                            subtitle = "Find songs, artists, albums, or folders in seconds.",
                             icon = Icons.Default.Search
                         )
                     }
                 } else if (filteredSongs.isEmpty()) {
                     EmptyPlaceholder(
-                        title = "No Results Found",
-                        subtitle = "No matching audio files found for \"$searchQuery\".",
+                        title = "No songs found",
+                        subtitle = "Nothing matched \"$searchQuery\". Try another word.",
                         icon = Icons.Default.MusicNote
                     )
                 } else {
@@ -280,13 +275,11 @@ fun SearchScreen(
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Text(
-                            text = "${filteredSongs.size} TRACKS FOUND",
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontWeight = FontWeight.Black,
-                                letterSpacing = 1.sp,
-                                fontFamily = FontFamily.Monospace
+                            text = if (filteredSongs.size == 1) "1 song found" else "${filteredSongs.size} songs found",
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                fontWeight = FontWeight.SemiBold
                             ),
-                            color = colors.accentLime
+                            color = colors.accentCyan
                         )
                     }
 

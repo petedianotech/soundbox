@@ -5,8 +5,9 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <path
-        android:pathData="M0,0h108v108h-108z">
+
+    <!-- Deep Obsidian-to-Indigo Glass Background -->
+    <path android:pathData="M0,0h108v108h-108z">
         <aapt:attr name="android:fillColor">
             <gradient
                 android:startX="0"
@@ -14,9 +15,39 @@
                 android:endX="108"
                 android:endY="108"
                 android:type="linear">
-                <item android:offset="0.0" android:color="#06090F" />
-                <item android:offset="0.5" android:color="#0A111A" />
-                <item android:offset="1.0" android:color="#0E1A29" />
+                <item android:offset="0.0" android:color="#FF0B1426" />
+                <item android:offset="0.52" android:color="#FF070B18" />
+                <item android:offset="1.0" android:color="#FF18163A" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Soft Cyan Ambient Orb (top-left) -->
+    <path android:pathData="M26,24m-48,0a48,48 0 1,0 96,0a48,48 0 1,0 -96,0">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:centerX="26"
+                android:centerY="24"
+                android:gradientRadius="48"
+                android:type="radial">
+                <item android:offset="0.0" android:color="#5538BDF8" />
+                <item android:offset="0.6" android:color="#1A38BDF8" />
+                <item android:offset="1.0" android:color="#00000000" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Soft Violet-Indigo Ambient Orb (bottom-right) -->
+    <path android:pathData="M84,84m-46,0a46,46 0 1,0 92,0a46,46 0 1,0 -92,0">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:centerX="84"
+                android:centerY="84"
+                android:gradientRadius="46"
+                android:type="radial">
+                <item android:offset="0.0" android:color="#55A78BFA" />
+                <item android:offset="0.6" android:color="#1E818CF8" />
+                <item android:offset="1.0" android:color="#00000000" />
             </gradient>
         </aapt:attr>
     </path>

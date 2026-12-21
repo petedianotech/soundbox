@@ -77,9 +77,11 @@ fun NowPlayingScreen(
 
     val context = LocalContext.current
     val currentView = LocalView.current
-    val settingsManager = remember { com.example.util.SettingsManager(context) }
+    val settingsManager = viewModel.settingsManager
     val keepScreenAwake by settingsManager.keepScreenOn.collectAsState()
     val dynamicThemeGlowEnabled by settingsManager.dynamicThemeFromAlbumArt.collectAsState()
+    val crossfadeSec by viewModel.crossfadeDurationSec.collectAsState()
+    val isCrossfadeActive by viewModel.isCrossfadeActive.collectAsState()
 
     var showTimerDialog by remember { mutableStateOf(false) }
     var showSongOptionsSheet by remember { mutableStateOf(false) }
@@ -109,10 +111,10 @@ fun NowPlayingScreen(
     val rawPalette = rememberSongPalette(song, context)
     // When dynamic glow theme is toggled off by user, gracefully fall back to sleek Soundbox Cyan & Obsidian palette
     val effectiveAccent = if (dynamicThemeGlowEnabled) rawPalette.primary else Poweramp_Cyan
-    val effectiveSecondary = if (dynamicThemeGlowEnabled) rawPalette.secondary else Color(0xFF7C4DFF)
-    val effectiveDarkBg = if (dynamicThemeGlowEnabled) rawPalette.darkBackground else Color(0xFF090D14)
-    val effectiveSurfaceTint = if (dynamicThemeGlowEnabled) rawPalette.surfaceTint else Color(0x2A00E5FF)
-    val effectiveTextColor = Color.White
+    val effectiveSecondary = if (dynamicThemeGlowEnabled) rawPalette.secondary else Color(0xFF818CF8)
+    val effectiveDarkBg = if (dynamicThemeGlowEnabled) rawPalette.darkBackground else Color(0xFF060913)
+    val effectiveSurfaceTint = if (dynamicThemeGlowEnabled) rawPalette.surfaceTint else Color(0x2838BDF8)
+    val effectiveTextColor = Color(0xFFF8FAFC)
     val effectiveTextMuted = if (dynamicThemeGlowEnabled) rawPalette.textSecondary else Color(0xFF94A3B8)
 
     val progress = if (duration > 0L) (position.toFloat() / duration.toFloat()).coerceIn(0f, 1f) else 0f
@@ -160,21 +162,48 @@ fun NowPlayingScreen(
             TopAppBar(
                 title = {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = Color.White.copy(alpha = 0.08f),
-                            modifier = Modifier.padding(bottom = 2.dp)
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(
-                                text = "NOW PLAYING",
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontWeight = FontWeight.Bold,
-                                    letterSpacing = 1.6.sp,
-                                    fontSize = 10.sp
-                                ),
-                                color = effectiveAccent,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 2.dp)
-                            )
+                            Surface(
+                                shape = CircleShape,
+                                color = Color(0x24FFFFFF),
+                                border = BorderStroke(0.7.dp, Color(0x38E0F2FE)),
+                                modifier = Modifier.padding(bottom = 2.dp)
+                            ) {
+                                Text(
+                                    text = "NOW PLAYING",
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontWeight = FontWeight.Bold,
+                                        letterSpacing = 1.4.sp,
+                                        fontSize = 9.5.sp
+                                    ),
+                                    color = effectiveAccent,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp)
+                                )
+                            }
+                            if (crossfadeSec > 0) {
+                                Surface(
+                                    shape = CircleShape,
+                                    color = if (isCrossfadeActive) effectiveAccent.copy(alpha = 0.28f) else Color(0x20FFFFFF),
+                                    border = BorderStroke(
+                                        0.7.dp,
+                                        if (isCrossfadeActive) effectiveAccent.copy(alpha = 0.7f) else Color(0x2EE0F2FE)
+                                    ),
+                                    modifier = Modifier.padding(bottom = 2.dp)
+                                ) {
+                                    Text(
+                                        text = if (isCrossfadeActive) "BLENDING ${crossfadeSec}S" else "XFADE ${crossfadeSec}S",
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 8.5.sp
+                                        ),
+                                        color = if (isCrossfadeActive) Color(0xFFE0F2FE) else effectiveTextMuted,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                    )
+                                }
+                            }
                         }
                         Text(
                             text = song.album.takeIf { it.isNotBlank() && !it.equals("<unknown>", ignoreCase = true) } ?: "Soundbox Audio",
@@ -189,7 +218,8 @@ fun NowPlayingScreen(
                     Surface(
                         onClick = onBackClick,
                         shape = CircleShape,
-                        color = Color.White.copy(alpha = 0.08f),
+                        color = Color(0x26FFFFFF),
+                        border = BorderStroke(0.8.dp, Color(0x3DE0F2FE)),
                         modifier = Modifier.padding(start = 12.dp).size(44.dp)
                     ) {
                         Box(contentAlignment = Alignment.Center) {
@@ -203,7 +233,6 @@ fun NowPlayingScreen(
                     }
                 },
                 actions = {
-                    // Lockscreen Player pill action
                     Surface(
                         onClick = {
                             val lockIntent = Intent(context, LockscreenPlayerActivity::class.java).apply {
@@ -212,24 +241,28 @@ fun NowPlayingScreen(
                             context.startActivity(lockIntent)
                         },
                         shape = CircleShape,
-                        color = Color.White.copy(alpha = 0.08f),
+                        color = Color(0x24FFFFFF),
+                        border = BorderStroke(0.8.dp, Color(0x36E0F2FE)),
                         modifier = Modifier.padding(end = 6.dp).size(42.dp)
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
                                 Icons.Default.LockClock,
                                 contentDescription = "Lockscreen Player",
-                                tint = Color.White.copy(alpha = 0.9f),
-                                modifier = Modifier.size(20.dp)
+                                tint = Color.White.copy(alpha = 0.92f),
+                                modifier = Modifier.size(19.dp)
                             )
                         }
                     }
 
-                    // Equalizer pill action
                     Surface(
                         onClick = onNavigateToEqualizer,
                         shape = CircleShape,
-                        color = if (eqEnabled) effectiveAccent.copy(alpha = 0.18f) else Color.White.copy(alpha = 0.08f),
+                        color = if (eqEnabled) effectiveAccent.copy(alpha = 0.24f) else Color(0x24FFFFFF),
+                        border = BorderStroke(
+                            0.8.dp,
+                            if (eqEnabled) effectiveAccent.copy(alpha = 0.65f) else Color(0x36E0F2FE)
+                        ),
                         modifier = Modifier.padding(end = 6.dp).size(42.dp)
                     ) {
                         Box(contentAlignment = Alignment.Center) {
@@ -237,16 +270,16 @@ fun NowPlayingScreen(
                                 Icons.Default.Equalizer,
                                 contentDescription = "Equalizer",
                                 tint = if (eqEnabled) Poweramp_Lime else Color.White,
-                                modifier = Modifier.size(20.dp)
+                                modifier = Modifier.size(19.dp)
                             )
                         }
                     }
 
-                    // Song options menu
                     Surface(
                         onClick = { showSongOptionsSheet = true },
                         shape = CircleShape,
-                        color = Color.White.copy(alpha = 0.08f),
+                        color = Color(0x24FFFFFF),
+                        border = BorderStroke(0.8.dp, Color(0x36E0F2FE)),
                         modifier = Modifier.padding(end = 12.dp).size(42.dp)
                     ) {
                         Box(contentAlignment = Alignment.Center) {
@@ -254,7 +287,7 @@ fun NowPlayingScreen(
                                 Icons.Default.MoreVert,
                                 contentDescription = "Song options",
                                 tint = Color.White,
-                                modifier = Modifier.size(20.dp)
+                                modifier = Modifier.size(19.dp)
                             )
                         }
                     }
@@ -405,13 +438,13 @@ fun NowPlayingScreen(
                                         Spacer(modifier = Modifier.height(18.dp))
                                         Button(
                                             onClick = onNavigateToLyricsCreator,
-                                            shape = RoundedCornerShape(16.dp),
+                                            shape = CircleShape,
                                             colors = ButtonDefaults.buttonColors(containerColor = effectiveAccent),
-                                            modifier = Modifier.height(46.dp)
+                                            modifier = Modifier.height(48.dp)
                                         ) {
-                                            Icon(Icons.Default.Edit, contentDescription = null, tint = Color.Black, modifier = Modifier.size(18.dp))
+                                            Icon(Icons.Default.Edit, contentDescription = null, tint = Color(0xFF041423), modifier = Modifier.size(18.dp))
                                             Spacer(modifier = Modifier.width(8.dp))
-                                            Text("Open Lyrics Studio", color = Color.Black, fontWeight = FontWeight.Bold)
+                                            Text("Open Lyrics Studio", color = Color(0xFF041423), fontWeight = FontWeight.Bold)
                                         }
                                     }
                                 }
@@ -518,9 +551,9 @@ fun NowPlayingScreen(
                                 // Restrained Soft Lyric Snippet Pill
                                 Surface(
                                     onClick = { showInPlayerLyrics = true },
-                                    shape = RoundedCornerShape(20.dp),
-                                    color = Color.White.copy(alpha = 0.07f),
-                                    border = BorderStroke(0.5.dp, Color.White.copy(alpha = 0.10f)),
+                                    shape = CircleShape,
+                                    color = Color(0x22FFFFFF),
+                                    border = BorderStroke(0.8.dp, Color(0x36E0F2FE)),
                                     modifier = Modifier
                                         .fillMaxWidth(0.94f)
                                         .testTag("in_player_lyric_pill")
@@ -724,72 +757,78 @@ fun NowPlayingScreen(
 
                 Spacer(modifier = Modifier.height(14.dp))
 
-                // PRIMARY PLAYBACK CONTROLS (Samsung Music-inspired rounded icons & balanced proportions)
-                val playIconTint = if (effectiveAccent.luminance() > 0.45f) Color(0xFF090D14) else Color.White
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .widthIn(max = 320.dp),
-                    horizontalArrangement = Arrangement.SpaceEvenly,
-                    verticalAlignment = Alignment.CenterVertically
+                // PRIMARY PLAYBACK CONTROLS (Frosted glass pill controls with rounded Samsung-inspired icons)
+                val playIconTint = if (effectiveAccent.luminance() > 0.45f) Color(0xFF060913) else Color.White
+                Surface(
+                    shape = CircleShape,
+                    color = Color(0x1EFFFFFF),
+                    border = BorderStroke(0.85.dp, Color(0x36E0F2FE)),
+                    modifier = Modifier.widthIn(max = 310.dp).fillMaxWidth()
                 ) {
-                    // Previous Track Button
-                    Surface(
-                        onClick = { viewModel.skipPrevious() },
-                        shape = CircleShape,
-                        color = Color.White.copy(alpha = 0.08f),
+                    Row(
                         modifier = Modifier
-                            .size(56.dp)
-                            .testTag("nowplaying_prev_button")
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.SpaceEvenly,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                painter = painterResource(id = com.example.R.drawable.ic_sb_skip_prev),
-                                contentDescription = "Previous",
-                                modifier = Modifier.size(28.dp),
-                                tint = Color.White
-                            )
+                        Surface(
+                            onClick = { viewModel.skipPrevious() },
+                            shape = CircleShape,
+                            color = Color(0x24FFFFFF),
+                            border = BorderStroke(0.7.dp, Color(0x30E0F2FE)),
+                            modifier = Modifier
+                                .size(54.dp)
+                                .testTag("nowplaying_prev_button")
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    painter = painterResource(id = com.example.R.drawable.ic_sb_skip_prev),
+                                    contentDescription = "Previous",
+                                    modifier = Modifier.size(27.dp),
+                                    tint = Color.White
+                                )
+                            }
                         }
-                    }
 
-                    // Main Play / Pause Button (Prominent, clean, no harsh border or excessive glow)
-                    Surface(
-                        onClick = { viewModel.playPause() },
-                        shape = CircleShape,
-                        color = effectiveAccent,
-                        shadowElevation = 6.dp,
-                        modifier = Modifier
-                            .size(68.dp)
-                            .testTag("nowplaying_play_pause_button")
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                painter = painterResource(
-                                    id = if (isPlaying) com.example.R.drawable.ic_sb_pause else com.example.R.drawable.ic_sb_play
-                                ),
-                                contentDescription = if (isPlaying) "Pause" else "Play",
-                                modifier = Modifier.size(32.dp),
-                                tint = playIconTint
-                            )
+                        Surface(
+                            onClick = { viewModel.playPause() },
+                            shape = CircleShape,
+                            color = effectiveAccent,
+                            shadowElevation = 8.dp,
+                            modifier = Modifier
+                                .size(68.dp)
+                                .testTag("nowplaying_play_pause_button")
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    painter = painterResource(
+                                        id = if (isPlaying) com.example.R.drawable.ic_sb_pause else com.example.R.drawable.ic_sb_play
+                                    ),
+                                    contentDescription = if (isPlaying) "Pause" else "Play",
+                                    modifier = Modifier.size(32.dp),
+                                    tint = playIconTint
+                                )
+                            }
                         }
-                    }
 
-                    // Next Track Button
-                    Surface(
-                        onClick = { viewModel.skipNext() },
-                        shape = CircleShape,
-                        color = Color.White.copy(alpha = 0.08f),
-                        modifier = Modifier
-                            .size(56.dp)
-                            .testTag("nowplaying_next_button")
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                painter = painterResource(id = com.example.R.drawable.ic_sb_skip_next),
-                                contentDescription = "Next",
-                                modifier = Modifier.size(28.dp),
-                                tint = Color.White
-                            )
+                        Surface(
+                            onClick = { viewModel.skipNext() },
+                            shape = CircleShape,
+                            color = Color(0x24FFFFFF),
+                            border = BorderStroke(0.7.dp, Color(0x30E0F2FE)),
+                            modifier = Modifier
+                                .size(54.dp)
+                                .testTag("nowplaying_next_button")
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    painter = painterResource(id = com.example.R.drawable.ic_sb_skip_next),
+                                    contentDescription = "Next",
+                                    modifier = Modifier.size(27.dp),
+                                    tint = Color.White
+                                )
+                            }
                         }
                     }
                 }

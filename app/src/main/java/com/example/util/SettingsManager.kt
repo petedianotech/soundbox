@@ -23,6 +23,9 @@ class SettingsManager(context: Context) {
     private val _gaplessPlayback = MutableStateFlow(prefs.getBoolean("gapless_playback", true))
     val gaplessPlayback: StateFlow<Boolean> = _gaplessPlayback
 
+    private val _crossfadeDurationSec = MutableStateFlow(prefs.getInt("crossfade_duration_sec", 0).coerceIn(0, 12))
+    val crossfadeDurationSec: StateFlow<Int> = _crossfadeDurationSec
+
     private val _replayGainMode = MutableStateFlow(prefs.getString("replay_gain", "TRACK") ?: "TRACK")
     val replayGainMode: StateFlow<String> = _replayGainMode
 
@@ -110,6 +113,12 @@ class SettingsManager(context: Context) {
     fun setGaplessPlayback(enabled: Boolean) {
         prefs.edit().putBoolean("gapless_playback", enabled).apply()
         _gaplessPlayback.value = enabled
+    }
+
+    fun setCrossfadeDurationSec(seconds: Int) {
+        val clamped = seconds.coerceIn(0, 12)
+        prefs.edit().putInt("crossfade_duration_sec", clamped).apply()
+        _crossfadeDurationSec.value = clamped
     }
 
     fun setReplayGainMode(mode: String) {
