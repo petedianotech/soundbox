@@ -106,9 +106,9 @@ internal fun ArtworkMainStage(
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             IconButton(onClick = onToggleFavorite) {
                 Icon(
-                    if (song.isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                    contentDescription = "Favorite",
-                    tint = if (song.isFavorite) Color.Red else colors.textPrimary
+                    if (song.isFavorite) Icons.Default.ThumbUp else Icons.Outlined.ThumbUp,
+                    contentDescription = if (song.isFavorite) "Liked" else "Like",
+                    tint = if (song.isFavorite) accentColor else colors.textPrimary
                 )
             }
             IconButton(onClick = onToggleLyrics) {

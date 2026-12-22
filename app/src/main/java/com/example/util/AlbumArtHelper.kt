@@ -349,6 +349,62 @@ object AlbumArtHelper {
     }
 
     /**
+     * Safely loads artwork from a file://, content://, or android.resource:// URI (including XML vectors)
+     * into a crisp bounded Bitmap for Media3 notifications and lockscreen media cards.
+     */
+    fun getArtworkBitmapFromUri(context: Context, uri: Uri, maxDimension: Int = 512): Bitmap? {
+        return try {
+            when (uri.scheme) {
+                "android.resource" -> {
+                    val resId = uri.lastPathSegment?.toIntOrNull()
+                        ?: ALBUM_ARTS[0]
+                    val drawable = ContextCompat.getDrawable(context, resId) ?: return null
+                    val bitmap = Bitmap.createBitmap(maxDimension, maxDimension, Bitmap.Config.ARGB_8888)
+                    val canvas = Canvas(bitmap)
+                    drawable.setBounds(0, 0, canvas.width, canvas.height)
+                    drawable.draw(canvas)
+                    bitmap
+                }
+                "file" -> {
+                    val path = uri.path ?: return null
+                    decodeSampledFile(path, maxDimension)
+                }
+                "content" -> {
+                    context.contentResolver.openInputStream(uri)?.use { input ->
+                        val bytes = input.readBytes()
+                        decodeSampledBytes(bytes, maxDimension)
+                    }
+                }
+                else -> null
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "getArtworkBitmapFromUri failed for $uri: ${e.message}")
+            null
+        }
+    }
+
+    fun decodeSampledFile(path: String, maxDimension: Int = 512): Bitmap? {
+        val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(path, options)
+        var sampleSize = 1
+        while (options.outWidth / (sampleSize * 2) >= maxDimension && options.outHeight / (sampleSize * 2) >= maxDimension) {
+            sampleSize *= 2
+        }
+        return BitmapFactory.decodeFile(path, BitmapFactory.Options().apply { inSampleSize = sampleSize })
+    }
+
+    fun decodeSampledBytes(bytes: ByteArray, maxDimension: Int = 512): Bitmap? {
+        val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
+        if (options.outWidth <= 0 || options.outHeight <= 0) return null
+        var sampleSize = 1
+        while (options.outWidth / (sampleSize * 2) >= maxDimension && options.outHeight / (sampleSize * 2) >= maxDimension) {
+            sampleSize *= 2
+        }
+        return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sampleSize })
+    }
+
+    /**
      * Safely scales artwork for Android AppWidget RemoteViews to prevent TransactionTooLargeException.
      */
     fun getWidgetArtworkBitmap(context: Context, song: Song?, maxDimension: Int = 200): Bitmap? {

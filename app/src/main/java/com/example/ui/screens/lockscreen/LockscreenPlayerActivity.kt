@@ -12,6 +12,7 @@ import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.*
@@ -51,6 +52,7 @@ import com.example.player.LyricLine
 import com.example.player.LyricsManager
 import com.example.player.PlaybackManager
 import com.example.ui.components.ArtworkThumbnail
+import com.example.ui.components.RealtimeAudioVisualizer
 import com.example.ui.theme.MyApplicationTheme
 import com.example.ui.theme.SoundboxTheme
 import com.example.util.AlbumArtHelper
@@ -86,6 +88,7 @@ class LockscreenPlayerActivity : ComponentActivity() {
             val duration by playbackManager.duration.collectAsState()
             val shuffleMode by playbackManager.shuffleMode.collectAsState()
             val repeatMode by playbackManager.repeatMode.collectAsState()
+            val audioSessionId by playbackManager.audioSessionId.collectAsState()
 
             MyApplicationTheme {
                 LockscreenPlayerContent(
@@ -95,6 +98,7 @@ class LockscreenPlayerActivity : ComponentActivity() {
                     duration = duration,
                     shuffleMode = shuffleMode,
                     repeatMode = repeatMode,
+                    audioSessionId = audioSessionId,
                     onPlayPause = { playbackManager.playPause() },
                     onSkipNext = { playbackManager.skipNext() },
                     onSkipPrevious = { playbackManager.skipPrevious() },
@@ -131,6 +135,7 @@ fun LockscreenPlayerContent(
     duration: Long,
     shuffleMode: Boolean,
     repeatMode: Int,
+    audioSessionId: Int = 0,
     onPlayPause: () -> Unit,
     onSkipNext: () -> Unit,
     onSkipPrevious: () -> Unit,
@@ -291,20 +296,22 @@ fun LockscreenPlayerContent(
 
                 Surface(
                     onClick = onDismiss,
-                    shape = RoundedCornerShape(20.dp),
-                    color = palette.surfaceTint,
-                    border = BorderStroke(1.dp, palette.primary.copy(alpha = 0.4f)),
-                    modifier = Modifier.testTag("lockscreen_dismiss_button")
+                    shape = CircleShape,
+                    color = Color.White.copy(alpha = 0.14f),
+                    border = BorderStroke(0.9.dp, Color.White.copy(alpha = 0.28f)),
+                    modifier = Modifier
+                        .minimumInteractiveComponentSize()
+                        .testTag("lockscreen_dismiss_button")
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Icon(
                             Icons.Default.LockOpen,
                             contentDescription = "Unlock",
-                            tint = palette.primary,
+                            tint = Color(0xFF38BDF8),
                             modifier = Modifier.size(16.dp)
                         )
                         Text(
@@ -389,23 +396,53 @@ fun LockscreenPlayerContent(
                                 }
                             }
                         } else {
-                            // ARTWORK & LIVE FLOATING LYRIC STAGE
+                            // ARTWORK PEDESTAL, VISUALIZER & LIVE LYRIC STAGE
+                            val artScale by animateFloatAsState(
+                                targetValue = if (isPlaying) 1f else 0.94f,
+                                animationSpec = spring(
+                                    dampingRatio = Spring.DampingRatioMediumBouncy,
+                                    stiffness = Spring.StiffnessLow
+                                ),
+                                label = "lockscreenArtScale"
+                            )
                             Column(
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.Center
                             ) {
-                                // Glowing centered album art card
+                                // Frosted glass pedestal framing album art
                                 Box(
                                     modifier = Modifier
-                                        .size(240.dp)
+                                        .graphicsLayer {
+                                            scaleX = artScale
+                                            scaleY = artScale
+                                        }
+                                        .size(236.dp)
                                         .shadow(
-                                            elevation = 24.dp,
-                                            shape = RoundedCornerShape(24.dp),
-                                            ambientColor = palette.primary,
-                                            spotColor = palette.primary
+                                            elevation = 28.dp,
+                                            shape = RoundedCornerShape(30.dp),
+                                            ambientColor = palette.primary.copy(alpha = 0.55f),
+                                            spotColor = palette.primary.copy(alpha = 0.65f)
                                         )
-                                        .clip(RoundedCornerShape(24.dp))
-                                        .background(palette.surfaceTint),
+                                        .clip(RoundedCornerShape(30.dp))
+                                        .background(
+                                            Brush.linearGradient(
+                                                listOf(
+                                                    Color.White.copy(alpha = 0.22f),
+                                                    Color.White.copy(alpha = 0.06f)
+                                                )
+                                            )
+                                        )
+                                        .border(
+                                            1.dp,
+                                            Brush.linearGradient(
+                                                listOf(
+                                                    Color.White.copy(alpha = 0.42f),
+                                                    palette.primary.copy(alpha = 0.25f)
+                                                )
+                                            ),
+                                            RoundedCornerShape(30.dp)
+                                        )
+                                        .padding(8.dp),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     ArtworkThumbnail(
@@ -414,13 +451,29 @@ fun LockscreenPlayerContent(
                                         artist = song.artist,
                                         genre = song.genre,
                                         path = song.path,
-                                        size = 240f,
+                                        size = 220f,
                                         isCircle = false,
-                                        modifier = Modifier.fillMaxSize()
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .clip(RoundedCornerShape(23.dp))
                                     )
                                 }
 
-                                Spacer(modifier = Modifier.height(18.dp))
+                                Spacer(modifier = Modifier.height(14.dp))
+
+                                // Compact live visualizer ribbon
+                                RealtimeAudioVisualizer(
+                                    audioSessionId = audioSessionId,
+                                    isPlaying = isPlaying,
+                                    visualizerHeight = 36.dp,
+                                    barCount = 26,
+                                    accentColor = Color(0xFF38BDF8),
+                                    secondaryColor = Color(0xFF818CF8),
+                                    showStyleControls = false,
+                                    modifier = Modifier
+                                        .fillMaxWidth(0.88f)
+                                        .padding(bottom = 8.dp)
+                                )
 
                                 // Song metadata
                                 Text(
@@ -432,25 +485,26 @@ fun LockscreenPlayerContent(
                                     overflow = TextOverflow.Ellipsis,
                                     textAlign = TextAlign.Center
                                 )
-                                Spacer(modifier = Modifier.height(4.dp))
+                                Spacer(modifier = Modifier.height(3.dp))
                                 Text(
                                     text = song.artist.takeIf { it.isNotBlank() && !it.equals("<unknown>", ignoreCase = true) } ?: "Unknown Artist",
-                                    color = Color.White.copy(alpha = 0.7f),
+                                    color = Color.White.copy(alpha = 0.72f),
                                     fontSize = 14.sp,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
 
-                                Spacer(modifier = Modifier.height(14.dp))
+                                Spacer(modifier = Modifier.height(12.dp))
 
-                                // Floating Frosted Glass Live Lyric Bar
+                                // Floating Frosted Glass Live Lyric Pill
                                 Surface(
                                     onClick = { showFullLyrics = true },
-                                    shape = RoundedCornerShape(16.dp),
-                                    color = Color.White.copy(alpha = 0.08f),
-                                    border = BorderStroke(0.5.dp, Color.White.copy(alpha = 0.12f)),
+                                    shape = CircleShape,
+                                    color = Color.White.copy(alpha = 0.12f),
+                                    border = BorderStroke(0.9.dp, Color.White.copy(alpha = 0.24f)),
                                     modifier = Modifier
-                                        .fillMaxWidth(0.92f)
+                                        .fillMaxWidth(0.94f)
+                                        .minimumInteractiveComponentSize()
                                         .testTag("lockscreen_lyric_pill")
                                 ) {
                                     Row(
@@ -460,7 +514,7 @@ fun LockscreenPlayerContent(
                                         Icon(
                                             Icons.Default.MusicNote,
                                             contentDescription = "Lyric",
-                                            tint = palette.primary,
+                                            tint = Color(0xFF38BDF8),
                                             modifier = Modifier.size(16.dp)
                                         )
                                         Spacer(modifier = Modifier.width(10.dp))
@@ -476,8 +530,8 @@ fun LockscreenPlayerContent(
                                         Spacer(modifier = Modifier.width(6.dp))
                                         Icon(
                                             Icons.Default.Lyrics,
-                                            contentDescription = "Expand Lyrics",
-                                            tint = palette.primary,
+                                            contentDescription = "Open Lyrics",
+                                            tint = Color(0xFF818CF8),
                                             modifier = Modifier.size(18.dp)
                                         )
                                     }
@@ -518,7 +572,7 @@ fun LockscreenPlayerContent(
 
                 Spacer(modifier = Modifier.height(10.dp))
 
-                // Action icons row (Lyrics Toggle, Rewind/Forward 10s, Favorite)
+                // Action icons row (Lyrics Toggle, Rewind/Forward 10s, Like)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -527,30 +581,37 @@ fun LockscreenPlayerContent(
                     Surface(
                         onClick = { showFullLyrics = !showFullLyrics },
                         shape = CircleShape,
-                        color = if (showFullLyrics) palette.primary.copy(alpha = 0.2f) else Color.White.copy(alpha = 0.08f),
-                        modifier = Modifier.size(44.dp).testTag("lockscreen_toggle_lyrics_button")
+                        color = if (showFullLyrics) Color(0xFF38BDF8).copy(alpha = 0.24f) else Color.White.copy(alpha = 0.12f),
+                        border = BorderStroke(
+                            0.9.dp,
+                            if (showFullLyrics) Color(0xFF38BDF8).copy(alpha = 0.65f) else Color.White.copy(alpha = 0.22f)
+                        ),
+                        modifier = Modifier
+                            .size(48.dp)
+                            .testTag("lockscreen_toggle_lyrics_button")
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
                                 if (showFullLyrics) Icons.Default.Album else Icons.Default.Lyrics,
-                                contentDescription = "Toggle Lyrics",
-                                tint = if (showFullLyrics) palette.primary else Color.White.copy(alpha = 0.85f),
+                                contentDescription = if (showFullLyrics) "Show artwork" else "Show lyrics",
+                                tint = if (showFullLyrics) Color(0xFF38BDF8) else Color.White.copy(alpha = 0.9f),
                                 modifier = Modifier.size(20.dp)
                             )
                         }
                     }
 
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         Surface(
                             onClick = onRewind10,
                             shape = CircleShape,
-                            color = Color.White.copy(alpha = 0.08f),
-                            modifier = Modifier.size(44.dp)
+                            color = Color.White.copy(alpha = 0.12f),
+                            border = BorderStroke(0.8.dp, Color.White.copy(alpha = 0.20f)),
+                            modifier = Modifier.size(48.dp)
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
                                     painter = painterResource(id = com.example.R.drawable.ic_replay_10),
-                                    contentDescription = "Rewind 10s",
+                                    contentDescription = "Back 10 seconds",
                                     tint = Color.White,
                                     modifier = Modifier.size(21.dp)
                                 )
@@ -559,13 +620,14 @@ fun LockscreenPlayerContent(
                         Surface(
                             onClick = onForward10,
                             shape = CircleShape,
-                            color = Color.White.copy(alpha = 0.08f),
-                            modifier = Modifier.size(44.dp)
+                            color = Color.White.copy(alpha = 0.12f),
+                            border = BorderStroke(0.8.dp, Color.White.copy(alpha = 0.20f)),
+                            modifier = Modifier.size(48.dp)
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
                                     painter = painterResource(id = com.example.R.drawable.ic_forward_10),
-                                    contentDescription = "Forward 10s",
+                                    contentDescription = "Forward 10 seconds",
                                     tint = Color.White,
                                     modifier = Modifier.size(21.dp)
                                 )
@@ -573,18 +635,36 @@ fun LockscreenPlayerContent(
                         }
                     }
 
+                    // Like pill button (replaces old heart button)
                     Surface(
                         onClick = onToggleFavorite,
                         shape = CircleShape,
-                        color = if (song.isFavorite) Color(0xFFEF4444).copy(alpha = 0.18f) else Color.White.copy(alpha = 0.08f),
-                        modifier = Modifier.size(44.dp)
+                        color = if (song.isFavorite) Color(0xFF38BDF8).copy(alpha = 0.26f) else Color.White.copy(alpha = 0.12f),
+                        border = BorderStroke(
+                            0.9.dp,
+                            if (song.isFavorite) Color(0xFF38BDF8).copy(alpha = 0.72f) else Color.White.copy(alpha = 0.22f)
+                        ),
+                        modifier = Modifier
+                            .minimumInteractiveComponentSize()
+                            .heightIn(min = 48.dp)
+                            .testTag("lockscreen_like_button")
                     ) {
-                        Box(contentAlignment = Alignment.Center) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
                             Icon(
-                                if (song.isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                                contentDescription = "Favorite",
-                                tint = if (song.isFavorite) Color(0xFFEF4444) else Color.White.copy(alpha = 0.85f),
-                                modifier = Modifier.size(20.dp)
+                                imageVector = if (song.isFavorite) Icons.Default.ThumbUp else Icons.Outlined.ThumbUp,
+                                contentDescription = if (song.isFavorite) "Unlike song" else "Like song",
+                                tint = if (song.isFavorite) Color(0xFF38BDF8) else Color.White.copy(alpha = 0.9f),
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Text(
+                                text = if (song.isFavorite) "Liked" else "Like",
+                                color = if (song.isFavorite) Color(0xFFE0F2FE) else Color.White.copy(alpha = 0.9f),
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold
                             )
                         }
                     }
@@ -592,78 +672,85 @@ fun LockscreenPlayerContent(
 
                 Spacer(modifier = Modifier.height(14.dp))
 
-                // Primary Playback Controls (Prev, Play/Pause, Next)
-                val lockPlayIconTint = if (palette.primary.luminance() > 0.45f) Color(0xFF090D14) else Color.White
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .widthIn(max = 300.dp),
-                    horizontalArrangement = Arrangement.SpaceEvenly,
-                    verticalAlignment = Alignment.CenterVertically
+                // Floating Frosted Glass Primary Control Deck (Prev, Play/Pause, Next)
+                val lockPlayIconTint = if (palette.primary.luminance() > 0.45f) Color(0xFF041423) else Color.White
+                Surface(
+                    shape = CircleShape,
+                    color = Color.White.copy(alpha = 0.12f),
+                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.24f)),
+                    modifier = Modifier.widthIn(max = 290.dp)
                 ) {
-                    Surface(
-                        onClick = onSkipPrevious,
-                        shape = CircleShape,
-                        color = Color.White.copy(alpha = 0.08f),
+                    Row(
                         modifier = Modifier
-                            .size(54.dp)
-                            .testTag("lockscreen_prev_button")
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                painter = painterResource(id = com.example.R.drawable.ic_sb_skip_prev),
-                                contentDescription = "Previous",
-                                tint = Color.White,
-                                modifier = Modifier.size(28.dp)
-                            )
+                        Surface(
+                            onClick = onSkipPrevious,
+                            shape = CircleShape,
+                            color = Color.White.copy(alpha = 0.12f),
+                            modifier = Modifier
+                                .size(54.dp)
+                                .testTag("lockscreen_prev_button")
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    painter = painterResource(id = com.example.R.drawable.ic_sb_skip_prev),
+                                    contentDescription = "Previous",
+                                    tint = Color.White,
+                                    modifier = Modifier.size(28.dp)
+                                )
+                            }
                         }
-                    }
 
-                    Surface(
-                        onClick = onPlayPause,
-                        shape = CircleShape,
-                        color = palette.primary,
-                        shadowElevation = 6.dp,
-                        modifier = Modifier
-                            .size(66.dp)
-                            .testTag("lockscreen_play_pause_button")
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                painter = painterResource(
-                                    id = if (isPlaying) com.example.R.drawable.ic_sb_pause else com.example.R.drawable.ic_sb_play
-                                ),
-                                contentDescription = if (isPlaying) "Pause" else "Play",
-                                tint = lockPlayIconTint,
-                                modifier = Modifier.size(31.dp)
-                            )
+                        Surface(
+                            onClick = onPlayPause,
+                            shape = CircleShape,
+                            color = palette.primary,
+                            shadowElevation = 8.dp,
+                            modifier = Modifier
+                                .size(66.dp)
+                                .testTag("lockscreen_play_pause_button")
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    painter = painterResource(
+                                        id = if (isPlaying) com.example.R.drawable.ic_sb_pause else com.example.R.drawable.ic_sb_play
+                                    ),
+                                    contentDescription = if (isPlaying) "Pause" else "Play",
+                                    tint = lockPlayIconTint,
+                                    modifier = Modifier.size(31.dp)
+                                )
+                            }
                         }
-                    }
 
-                    Surface(
-                        onClick = onSkipNext,
-                        shape = CircleShape,
-                        color = Color.White.copy(alpha = 0.08f),
-                        modifier = Modifier
-                            .size(54.dp)
-                            .testTag("lockscreen_next_button")
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                painter = painterResource(id = com.example.R.drawable.ic_sb_skip_next),
-                                contentDescription = "Next",
-                                tint = Color.White,
-                                modifier = Modifier.size(28.dp)
-                            )
+                        Surface(
+                            onClick = onSkipNext,
+                            shape = CircleShape,
+                            color = Color.White.copy(alpha = 0.12f),
+                            modifier = Modifier
+                                .size(54.dp)
+                                .testTag("lockscreen_next_button")
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    painter = painterResource(id = com.example.R.drawable.ic_sb_skip_next),
+                                    contentDescription = "Next",
+                                    tint = Color.White,
+                                    modifier = Modifier.size(28.dp)
+                                )
+                            }
                         }
                     }
                 }
 
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(10.dp))
 
                 Text(
-                    text = "Swipe up or down to dismiss lockscreen",
-                    color = Color.White.copy(alpha = 0.45f),
+                    text = "Swipe up or down to close",
+                    color = Color.White.copy(alpha = 0.50f),
                     fontSize = 11.sp,
                     textAlign = TextAlign.Center
                 )

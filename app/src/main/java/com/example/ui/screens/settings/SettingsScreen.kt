@@ -1,28 +1,38 @@
 package com.example.ui.screens.settings
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ui.components.GlassBackground
+import com.example.ui.components.GlassCard
 import com.example.ui.components.GlassIconButton
 import com.example.ui.components.GlassPillButton
 import com.example.ui.components.GlassPillChip
 import com.example.ui.components.SleepTimerDialog
+import com.example.ui.components.VisualizerStyle
+import com.example.ui.components.VisualizerStylePickerRow
+import com.example.ui.screens.home.HomeTab
 import com.example.ui.theme.AppFont
 import com.example.ui.theme.SoundboxButtonShapes
 import com.example.ui.theme.SoundboxTheme
@@ -52,6 +62,7 @@ fun SettingsScreen(
     val keepScreenOn by viewModel.settingsManager.keepScreenOn.collectAsState()
     val hapticFeedback by viewModel.settingsManager.hapticFeedback.collectAsState()
     val visualizerEnabled by viewModel.settingsManager.visualizerEnabled.collectAsState()
+    val visualizerStyleId by viewModel.settingsManager.visualizerStyle.collectAsState()
     val autoPauseHeadphone by viewModel.settingsManager.autoPauseOnHeadphoneUnplug.collectAsState()
     val autoResumeHeadphone by viewModel.settingsManager.autoResumeOnHeadphonePlug.collectAsState()
     val dynamicTheme by viewModel.settingsManager.dynamicThemeFromAlbumArt.collectAsState()
@@ -61,7 +72,10 @@ fun SettingsScreen(
 
     var showTimerDialog by remember { mutableStateOf(false) }
     var showFontDialog by remember { mutableStateOf(false) }
+    var showTabsDialog by remember { mutableStateOf(false) }
+
     val colors = SoundboxTheme.colors
+    val activeVizStyle = remember(visualizerStyleId) { VisualizerStyle.fromId(visualizerStyleId) }
 
     GlassBackground {
         Scaffold(
@@ -96,10 +110,86 @@ fun SettingsScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding)
+                    .navigationBarsPadding()
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                    .padding(horizontal = 14.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(18.dp)
             ) {
+                // Premium Quick-Status Summary Card
+                GlassCard(
+                    shape = SoundboxButtonShapes.GlassCardLarge,
+                    elevated = true,
+                    modifier = Modifier.fillMaxWidth(),
+                    contentPadding = PaddingValues(18.dp)
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Soundbox Preferences",
+                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                    color = colors.textPrimary
+                                )
+                                Text(
+                                    text = "${songs.size} songs ready • ${if (currentTheme == "LIGHT") "Light Glass" else "Dark Glass"}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = colors.textSecondary
+                                )
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .size(44.dp)
+                                    .clip(CircleShape)
+                                    .background(
+                                        Brush.linearGradient(
+                                            listOf(colors.accentCyan.copy(alpha = 0.28f), colors.accentIndigo.copy(alpha = 0.20f))
+                                        )
+                                    )
+                                    .border(0.9.dp, colors.accentCyan.copy(alpha = 0.55f), CircleShape),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    Icons.Default.Tune,
+                                    contentDescription = null,
+                                    tint = colors.accentCyan,
+                                    modifier = Modifier.size(21.dp)
+                                )
+                            }
+                        }
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            GlassPillChip(
+                                label = if (eqEnabled) "EQ On" else "EQ Off",
+                                selected = eqEnabled,
+                                onClick = onNavigateToEqualizer,
+                                leadingIcon = Icons.Default.Equalizer,
+                                modifier = Modifier.weight(1f)
+                            )
+                            GlassPillChip(
+                                label = if (crossfadeSec > 0) "Fade ${crossfadeSec}s" else "Fade Off",
+                                selected = crossfadeSec > 0,
+                                onClick = { viewModel.setCrossfadeDurationSec(if (crossfadeSec == 0) 6 else 0) },
+                                leadingIcon = Icons.Default.GraphicEq,
+                                modifier = Modifier.weight(1f)
+                            )
+                            GlassPillChip(
+                                label = if (visualizerEnabled) activeVizStyle.title else "Viz Off",
+                                selected = visualizerEnabled,
+                                onClick = { viewModel.settingsManager.setVisualizerEnabled(!visualizerEnabled) },
+                                leadingIcon = activeVizStyle.icon,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
+                }
+
                 SettingsSection(title = "Audio & Equalizer", sectionIcon = Icons.Default.Tune) {
                     SettingsCardRow(
                         title = "Equalizer & Sound",
@@ -125,7 +215,7 @@ fun SettingsScreen(
                             "ALBUM" -> "Balances volume between albums"
                             else -> "Off"
                         },
-                        icon = Icons.Default.VolumeUp,
+                        icon = Icons.AutoMirrored.Filled.VolumeUp,
                         badge = replayGain,
                         badgeColor = if (replayGain != "OFF") colors.accentIndigo else colors.textMuted,
                         onClick = {
@@ -140,7 +230,6 @@ fun SettingsScreen(
                 }
 
                 SettingsSection(title = "Playback & Crossfade", sectionIcon = Icons.Default.PlayCircle) {
-                    // Working 0–12 second Dual-Player Crossfade Control
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -153,15 +242,24 @@ fun SettingsScreen(
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
                                 modifier = Modifier.weight(1f)
                             ) {
-                                Icon(
-                                    imageVector = Icons.Default.GraphicEq,
-                                    contentDescription = null,
-                                    tint = colors.accentCyan,
-                                    modifier = Modifier.size(20.dp)
-                                )
+                                Box(
+                                    modifier = Modifier
+                                        .size(40.dp)
+                                        .clip(CircleShape)
+                                        .background(colors.accentCyan.copy(alpha = if (crossfadeSec > 0) 0.22f else 0.10f))
+                                        .border(0.8.dp, colors.glassBorder.copy(alpha = 0.5f), CircleShape),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.GraphicEq,
+                                        contentDescription = null,
+                                        tint = colors.accentCyan,
+                                        modifier = Modifier.size(19.dp)
+                                    )
+                                }
                                 Column {
                                     Text(
                                         text = "Crossfade",
@@ -182,9 +280,7 @@ fun SettingsScreen(
                             GlassPillChip(
                                 label = if (crossfadeSec == 0) "Off" else "${crossfadeSec}s",
                                 selected = crossfadeSec > 0,
-                                onClick = {
-                                    viewModel.setCrossfadeDurationSec(if (crossfadeSec == 0) 6 else 0)
-                                }
+                                onClick = { viewModel.setCrossfadeDurationSec(if (crossfadeSec == 0) 6 else 0) }
                             )
                         }
 
@@ -227,7 +323,7 @@ fun SettingsScreen(
                     SettingsDivider()
                     SettingsToggleRow(
                         title = "Gapless Playback",
-                        subtitle = "Play albums smoothly without silence between tracks",
+                        subtitle = "Play albums smoothly without silence between songs",
                         icon = Icons.Default.SyncAlt,
                         checked = gaplessEnabled,
                         onCheckedChange = { viewModel.settingsManager.setGaplessPlayback(it) }
@@ -243,8 +339,8 @@ fun SettingsScreen(
                     )
                 }
 
-                SettingsSection(title = "Look & Feel", sectionIcon = Icons.Default.Palette) {
-                    // Glass Theme Mode Pills
+                SettingsSection(title = "Visualizers & Look", sectionIcon = Icons.Default.Palette) {
+                    // Theme Mode Pills
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -255,7 +351,7 @@ fun SettingsScreen(
                             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
                             color = colors.textPrimary
                         )
-                        Spacer(modifier = Modifier.height(8.dp))
+                        Spacer(modifier = Modifier.height(10.dp))
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -276,6 +372,48 @@ fun SettingsScreen(
                             )
                         }
                     }
+
+                    SettingsDivider()
+
+                    // 5-Visualizer Style Picker
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 14.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Audio Visualizer",
+                                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                                    color = colors.textPrimary
+                                )
+                                Text(
+                                    text = if (visualizerEnabled) activeVizStyle.subtitle else "Turned off in Now Playing",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = colors.textSecondary
+                                )
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(10.dp))
+                        VisualizerStylePickerRow(
+                            selectedStyle = activeVizStyle,
+                            accentColor = colors.accentCyan,
+                            showOffOption = true,
+                            isEnabled = visualizerEnabled,
+                            onOffClick = { viewModel.settingsManager.setVisualizerEnabled(false) },
+                            onStyleSelected = { style ->
+                                viewModel.settingsManager.setVisualizerEnabled(true)
+                                viewModel.settingsManager.setVisualizerMode("MANUAL")
+                                viewModel.settingsManager.setVisualizerStyle(style.id)
+                            }
+                        )
+                    }
+
                     SettingsDivider()
                     SettingsCardRow(
                         title = "Text Style",
@@ -295,16 +433,8 @@ fun SettingsScreen(
                     )
                     SettingsDivider()
                     SettingsToggleRow(
-                        title = "Audio Visualizer",
-                        subtitle = if (visualizerEnabled) "Live sound waves turned on" else "Turned off",
-                        icon = Icons.Default.GraphicEq,
-                        checked = visualizerEnabled,
-                        onCheckedChange = { viewModel.settingsManager.setVisualizerEnabled(it) }
-                    )
-                    SettingsDivider()
-                    SettingsToggleRow(
                         title = "Touch Feedback",
-                        subtitle = "Gentle vibration on audio dials and controls",
+                        subtitle = "Gentle vibration on dials and controls",
                         icon = Icons.Default.Vibration,
                         checked = hapticFeedback,
                         onCheckedChange = { viewModel.settingsManager.setHapticFeedback(it) }
@@ -322,7 +452,7 @@ fun SettingsScreen(
                 SettingsSection(title = "Headphones", sectionIcon = Icons.Default.Headphones) {
                     SettingsToggleRow(
                         title = "Pause When Unplugged",
-                        subtitle = "Pause music when headphones or Bluetooth audio disconnect",
+                        subtitle = "Pause music when headphones or Bluetooth disconnect",
                         icon = Icons.Default.HeadsetOff,
                         checked = autoPauseHeadphone,
                         onCheckedChange = { viewModel.settingsManager.setAutoPauseOnHeadphoneUnplug(it) }
@@ -330,7 +460,7 @@ fun SettingsScreen(
                     SettingsDivider()
                     SettingsToggleRow(
                         title = "Resume When Connected",
-                        subtitle = "Continue playing when audio headphones reconnect",
+                        subtitle = "Continue playing when headphones reconnect",
                         icon = Icons.Default.Headset,
                         checked = autoResumeHeadphone,
                         onCheckedChange = { viewModel.settingsManager.setAutoResumeOnHeadphonePlug(it) }
@@ -340,7 +470,7 @@ fun SettingsScreen(
                 SettingsSection(title = "Lock Screen & Lyrics", sectionIcon = Icons.Default.LockClock) {
                     SettingsToggleRow(
                         title = "Lock Screen Player",
-                        subtitle = "Show full glass controls when your screen locks",
+                        subtitle = "Show glass controls when your screen locks",
                         icon = Icons.Default.ScreenLockPortrait,
                         checked = lockscreenPlayerEnabled,
                         onCheckedChange = { viewModel.settingsManager.setLockscreenPlayerEnabled(it) }
@@ -348,7 +478,7 @@ fun SettingsScreen(
                     SettingsDivider()
                     SettingsToggleRow(
                         title = "Live Lyrics on Lock Screen",
-                        subtitle = "Display synced lyrics on lock screen and notification",
+                        subtitle = "Show synced lyrics on lock screen and notification",
                         icon = Icons.Default.Lyrics,
                         checked = lockscreenLyricsEnabled,
                         onCheckedChange = { viewModel.settingsManager.setLockscreenLyricsEnabled(it) }
@@ -358,7 +488,7 @@ fun SettingsScreen(
                 SettingsSection(title = "Library & Tools", sectionIcon = Icons.Default.FolderOpen) {
                     SettingsCardRow(
                         title = "Listening Insights",
-                        subtitle = "Your playtime, top artists, and listening habits",
+                        subtitle = "Your playtime, top artists, and habits",
                         icon = Icons.Default.BarChart,
                         badge = "STATS",
                         badgeColor = colors.accentCyan,
@@ -376,7 +506,7 @@ fun SettingsScreen(
                     SettingsDivider()
                     SettingsCardRow(
                         title = "Rescan Music Files",
-                        subtitle = if (isScanning) "Scanning your device…" else "${songs.size} songs in your library",
+                        subtitle = if (isScanning) "Scanning your phone…" else "${songs.size} songs in your library",
                         icon = Icons.Default.Refresh,
                         badge = if (isScanning) "SCANNING" else null,
                         badgeColor = colors.accentCyan,
@@ -387,7 +517,7 @@ fun SettingsScreen(
                         title = "Navigation Tabs",
                         subtitle = "${visibleTabs.size} tabs shown on home screen",
                         icon = Icons.Default.DashboardCustomize,
-                        onClick = { }
+                        onClick = { showTabsDialog = true }
                     )
                 }
 
@@ -400,7 +530,7 @@ fun SettingsScreen(
                     )
                 }
 
-                Spacer(modifier = Modifier.height(40.dp))
+                Spacer(modifier = Modifier.height(28.dp))
             }
         }
     }
@@ -409,7 +539,8 @@ fun SettingsScreen(
         AlertDialog(
             onDismissRequest = { showFontDialog = false },
             shape = SoundboxButtonShapes.GlassCardLarge,
-            title = { Text("Select Text Style", fontWeight = FontWeight.Bold, color = colors.textPrimary) },
+            containerColor = colors.dialogBackground,
+            title = { Text("Choose Text Style", fontWeight = FontWeight.Bold, color = colors.textPrimary) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     AppFont.entries.forEach { font ->
@@ -417,7 +548,7 @@ fun SettingsScreen(
                         Surface(
                             shape = RoundedCornerShape(16.dp),
                             color = if (isSelected) colors.accentCyan.copy(alpha = 0.16f) else Color.Transparent,
-                            border = if (isSelected) androidx.compose.foundation.BorderStroke(1.dp, colors.accentCyan.copy(alpha = 0.65f)) else null,
+                            border = if (isSelected) BorderStroke(1.dp, colors.accentCyan.copy(alpha = 0.65f)) else null,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable {
@@ -453,8 +584,72 @@ fun SettingsScreen(
                     onClick = { showFontDialog = false },
                     filled = true
                 )
+            }
+        )
+    }
+
+    if (showTabsDialog) {
+        AlertDialog(
+            onDismissRequest = { showTabsDialog = false },
+            shape = SoundboxButtonShapes.GlassCardLarge,
+            containerColor = colors.dialogBackground,
+            title = { Text("Home Navigation Tabs", fontWeight = FontWeight.Bold, color = colors.textPrimary) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        text = "Pick which tabs appear on the bottom bar. Keep at least 2 turned on.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.textSecondary,
+                        modifier = Modifier.padding(bottom = 8.dp)
+                    )
+                    HomeTab.values().forEach { tab ->
+                        val isShown = tab.name in visibleTabs
+                        val canToggleOff = visibleTabs.size > 2 || !isShown
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(14.dp))
+                                .clickable(enabled = canToggleOff) {
+                                    viewModel.settingsManager.toggleTabVisibility(tab.name, !isShown)
+                                }
+                                .padding(horizontal = 8.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = tab.icon,
+                                contentDescription = null,
+                                tint = if (isShown) colors.accentCyan else colors.textMuted,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Text(
+                                text = tab.title,
+                                color = colors.textPrimary,
+                                fontWeight = FontWeight.Medium,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Switch(
+                                checked = isShown,
+                                enabled = canToggleOff,
+                                onCheckedChange = { checked ->
+                                    viewModel.settingsManager.toggleTabVisibility(tab.name, checked)
+                                },
+                                colors = SwitchDefaults.colors(
+                                    checkedThumbColor = if (colors.isDark) Color(0xFF041423) else Color.White,
+                                    checkedTrackColor = colors.accentCyan
+                                )
+                            )
+                        }
+                    }
+                }
             },
-            containerColor = colors.dialogBackground
+            confirmButton = {
+                GlassPillButton(
+                    text = "Done",
+                    onClick = { showTabsDialog = false },
+                    filled = true
+                )
+            }
         )
     }
 

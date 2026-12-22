@@ -26,6 +26,10 @@ import androidx.compose.ui.unit.sp
 import com.example.data.model.ArtistStat
 import com.example.data.model.GenreStat
 import com.example.data.model.ListeningMilestone
+import com.example.ui.components.GlassBackground
+import com.example.ui.components.GlassCard
+import com.example.ui.components.GlassIconButton
+import com.example.ui.theme.SoundboxButtonShapes
 import com.example.ui.theme.SoundboxTheme
 import com.example.ui.viewmodel.MusicViewModel
 
@@ -38,6 +42,7 @@ fun SoundboxInsightsScreen(
     val insights by viewModel.insights.collectAsState()
     val colors = SoundboxTheme.colors
 
+    GlassBackground {
     Scaffold(
         topBar = {
             TopAppBar(
@@ -47,41 +52,36 @@ fun SoundboxInsightsScreen(
                             text = "Soundbox Insights",
                             style = MaterialTheme.typography.titleLarge.copy(
                                 fontWeight = FontWeight.Bold,
-                                letterSpacing = 0.5.sp
+                                letterSpacing = 0.2.sp
                             ),
                             color = colors.textPrimary
                         )
                         Text(
-                            text = "Listening analytics & achievements",
+                            text = "Your listening stats and milestones",
                             style = MaterialTheme.typography.labelMedium,
                             color = colors.textSecondary
                         )
                     }
                 },
                 navigationIcon = {
-                    Surface(
+                    GlassIconButton(
                         onClick = onNavigateBack,
-                        shape = com.example.ui.theme.SoundboxButtonShapes.CompactIcon,
-                        color = colors.surfaceElevated,
-                        border = androidx.compose.foundation.BorderStroke(0.5.dp, colors.borderSubtle),
-                        modifier = Modifier.padding(start = 12.dp).size(36.dp)
+                        modifier = Modifier.padding(start = 4.dp)
                     ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = "Back",
-                                tint = colors.textPrimary,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Back",
+                            tint = colors.textPrimary,
+                            modifier = Modifier.size(19.dp)
+                        )
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = colors.topBarBackground
+                    containerColor = Color.Transparent
                 )
             )
         },
-        containerColor = colors.background
+        containerColor = Color.Transparent
     ) { paddingValues ->
         LazyColumn(
             modifier = Modifier
@@ -210,6 +210,7 @@ fun SoundboxInsightsScreen(
             }
         }
     }
+    }
 }
 
 @Composable
@@ -221,12 +222,11 @@ fun HeroPlaytimeCard(
 ) {
     val colors = SoundboxTheme.colors
 
-    Card(
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = colors.surfaceElevated
-        ),
-        border = androidx.compose.foundation.BorderStroke(1.dp, colors.accentCyan.copy(alpha = 0.35f)),
+    GlassCard(
+        shape = SoundboxButtonShapes.GlassCardLarge,
+        elevated = true,
+        accentTint = colors.accentCyan,
+        borderColor = colors.accentCyan.copy(alpha = 0.42f),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
@@ -315,10 +315,9 @@ fun InsightsSectionCard(
 ) {
     val colors = SoundboxTheme.colors
 
-    Card(
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = colors.surface),
-        border = androidx.compose.foundation.BorderStroke(1.dp, colors.borderSubtle),
+    GlassCard(
+        shape = SoundboxButtonShapes.GlassCard,
+        elevated = false,
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(

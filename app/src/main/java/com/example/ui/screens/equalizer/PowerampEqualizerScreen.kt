@@ -270,42 +270,25 @@ fun PowerampEqualizerScreen(
             var selectedCategory by remember { mutableStateOf("All") }
             val categories = listOf("All", "Bass & Beats", "Genres", "Audiophile", "Vocals & Speech", "Atmosphere", "Devices")
 
-            // Category Filter Chips
+            // Category Filter Pill Chips
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp, vertical = 2.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    .padding(horizontal = 16.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 categories.forEach { cat ->
                     val isCatSelected = selectedCategory == cat
-                    Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = if (isCatSelected) colors.accentCyan else colors.surfaceVariant,
-                        border = androidx.compose.foundation.BorderStroke(
-                            1.dp,
-                            if (isCatSelected) colors.accentCyan else colors.border
-                        ),
-                        modifier = Modifier.clickable { selectedCategory = cat }
-                    ) {
-                        Text(
-                            text = cat,
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontWeight = if (isCatSelected) FontWeight.Black else FontWeight.Bold,
-                                fontSize = 9.5.sp,
-                                
-                            ),
-                            color = if (isCatSelected) Color.Black else colors.textSecondary,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                        )
-                    }
+                    com.example.ui.components.GlassPillChip(
+                        label = cat,
+                        selected = isCatSelected,
+                        onClick = { selectedCategory = cat }
+                    )
                 }
             }
 
-            Spacer(modifier = Modifier.height(4.dp))
-
-            // Studio Presets Carousel
+            // Studio Presets Pill Carousel
             val filteredPresets = if (selectedCategory == "All") POWERAMP_PRESETS else POWERAMP_PRESETS.filter { it.category == selectedCategory }
             Row(
                 modifier = Modifier
@@ -317,13 +300,7 @@ fun PowerampEqualizerScreen(
                 filteredPresets.forEach { preset ->
                     val isSelected = currentPresetName == preset.name
                     Surface(
-                        shape = RoundedCornerShape(8.dp),
-                        color = if (isSelected) colors.accentCyan.copy(alpha = 0.22f) else colors.surfaceVariant,
-                        border = androidx.compose.foundation.BorderStroke(
-                            1.dp,
-                            if (isSelected) colors.accentCyan else colors.border.copy(alpha = 0.5f)
-                        ),
-                        modifier = Modifier.clickable {
+                        onClick = {
                             viewModel.applyPowerampPreset(
                                 presetName = preset.name,
                                 bandGains = preset.gains,
@@ -332,33 +309,37 @@ fun PowerampEqualizerScreen(
                                 virtualizer = preset.virtualizer,
                                 reverb = preset.reverb
                             )
-                        }
+                        },
+                        shape = CircleShape,
+                        color = if (isSelected) colors.accentCyan.copy(alpha = 0.28f) else colors.glassFill,
+                        border = androidx.compose.foundation.BorderStroke(
+                            0.9.dp,
+                            if (isSelected) colors.accentCyan.copy(alpha = 0.8f) else colors.glassBorder.copy(alpha = 0.5f)
+                        ),
+                        modifier = Modifier.minimumInteractiveComponentSize()
                     ) {
                         Text(
-                            text = preset.name.uppercase(),
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontWeight = if (isSelected) FontWeight.Black else FontWeight.Bold,
-                                letterSpacing = 0.8.sp,
-                                fontSize = 10.sp
+                            text = preset.name,
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
                             ),
-                            color = if (isSelected) colors.accentCyan else colors.textSecondary,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
+                            color = if (isSelected) Color.White else colors.textSecondary,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp)
                         )
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(10.dp))
 
-            // Frequency Response Spline Visualizer Card
-            Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = colors.surface,
-                border = androidx.compose.foundation.BorderStroke(1.dp, colors.border),
+            // Frosted Glass Sound Curve Card
+            com.example.ui.components.GlassCard(
+                shape = com.example.ui.theme.SoundboxButtonShapes.GlassCardLarge,
+                elevated = true,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp)
-                    .height(115.dp)
+                    .height(126.dp)
             ) {
                 EqCurveCanvas(
                     bandLevels = bandLevels,
@@ -367,75 +348,63 @@ fun PowerampEqualizerScreen(
                 )
             }
 
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
-            // Section Header: 10-Band Graphic Equalizer
+            // Section Header: 10-Band Controls
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp),
+                    .padding(horizontal = 18.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "10-BAND GRAPHIC CONSOLE",
-                    style = MaterialTheme.typography.labelMedium.copy(
-                        fontWeight = FontWeight.Black,
-                        letterSpacing = 1.2.sp,
-                        fontSize = 11.sp
-                    ),
-                    color = colors.textSecondary
+                    text = "10-Band Controls",
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                    color = colors.textPrimary
                 )
                 Spacer(modifier = Modifier.weight(1f))
                 Text(
-                    text = "TAP dB TO ZERO • DRAG FADER",
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontWeight = FontWeight.Medium,
-                        fontSize = 8.5.sp
-                    ),
+                    text = "Tap dB to reset • Slide up or down",
+                    style = MaterialTheme.typography.labelSmall,
                     color = colors.textMuted
                 )
             }
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            // Precision Tactile Fader Console: Preamp (Master) on left + 10 Frequency bands
-            Surface(
-                shape = RoundedCornerShape(14.dp),
-                color = colors.surface,
-                border = androidx.compose.foundation.BorderStroke(1.dp, colors.border),
+            // Frosted Glass Fader Console
+            com.example.ui.components.GlassCard(
+                shape = com.example.ui.theme.SoundboxButtonShapes.GlassCardLarge,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
+                    .padding(horizontal = 16.dp),
+                contentPadding = PaddingValues(vertical = 14.dp, horizontal = 6.dp)
             ) {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 12.dp, horizontal = 4.dp),
+                    modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     // Dedicated Master PREAMP Channel
-                    Box(
-                        modifier = Modifier.padding(start = 6.dp, end = 4.dp)
-                    ) {
+                    Box(modifier = Modifier.padding(start = 6.dp, end = 4.dp)) {
                         TactileVerticalFader(
                             label = "PRE",
                             subLabel = "GAIN",
                             value = preampGain,
                             onValueChange = { viewModel.setPreampGain(it) },
-                            accentColor = colors.accentAmber,
+                            accentColor = colors.accentIndigo,
                             isEnabled = equalizerEnabled,
                             faderWidth = 54.dp,
                             trackHeight = 180.dp
                         )
                     }
 
-                    // Vertical Channel Divider
+                    // Soft Vertical Divider
                     Box(
                         modifier = Modifier
                             .padding(horizontal = 4.dp)
-                            .width(1.dp)
-                            .height(230.dp)
-                            .background(colors.border)
+                            .width(0.8.dp)
+                            .height(226.dp)
+                            .background(colors.glassBorder.copy(alpha = 0.45f))
                     )
 
                     // 10-Band Horizontal Scrollable Console
@@ -467,36 +436,29 @@ fun PowerampEqualizerScreen(
 
             Spacer(modifier = Modifier.height(20.dp))
 
-            // Section Header: Analog Tone & Spatial Controls
+            // Section Header: Tone & Space
             Text(
-                text = "ANALOG TONE & SPATIAL STAGE",
-                style = MaterialTheme.typography.labelMedium.copy(
-                    fontWeight = FontWeight.Black,
-                    letterSpacing = 1.2.sp,
-                    fontSize = 11.sp
-                ),
-                color = colors.textSecondary,
-                modifier = Modifier.padding(horizontal = 16.dp)
+                text = "Tone & Space",
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                color = colors.textPrimary,
+                modifier = Modifier.padding(horizontal = 18.dp)
             )
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(10.dp))
 
-            // 4-Knob Studio Panel: Bass, Treble, Virtualizer, Balance
-            Surface(
-                shape = RoundedCornerShape(14.dp),
-                color = colors.surface,
-                border = androidx.compose.foundation.BorderStroke(1.dp, colors.border),
+            // Frosted Glass 4-Knob Studio Panel
+            com.example.ui.components.GlassCard(
+                shape = com.example.ui.theme.SoundboxButtonShapes.GlassCardLarge,
+                elevated = true,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
+                    .padding(horizontal = 16.dp),
+                contentPadding = PaddingValues(18.dp)
             ) {
                 Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
+                    modifier = Modifier.fillMaxWidth(),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    // Row 1: Bass Boost & Treble Tone
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceEvenly,
@@ -506,28 +468,27 @@ fun PowerampEqualizerScreen(
                             value = bassBoostStrength.toFloat(),
                             onValueChange = { viewModel.setBassBoost(it.toInt()) },
                             valueRange = 0f..1000f,
-                            label = "BASS BOOST",
+                            label = "BASS",
                             displayValue = if (bassBoostStrength > 0) "+${bassBoostStrength / 10}%" else "0%",
                             knobSize = 96.dp,
-                            accentColor = colors.accentLime,
-                            subText = "SUB-BASS 55Hz"
+                            accentColor = colors.accentIndigo,
+                            subText = "DEEP LOWS"
                         )
 
                         PowerampRotaryKnob(
                             value = trebleGain,
                             onValueChange = { viewModel.setTrebleGain(it) },
                             valueRange = -15f..15f,
-                            label = "TREBLE AIR",
+                            label = "TREBLE",
                             displayValue = "${if (trebleGain > 0) "+" else ""}${String.format(Locale.US, "%.1f", trebleGain)} dB",
                             knobSize = 96.dp,
                             accentColor = colors.accentCyan,
-                            subText = "HIGH-AIR 12kHz"
+                            subText = "CRISP HIGHS"
                         )
                     }
 
                     Spacer(modifier = Modifier.height(20.dp))
 
-                    // Row 2: Stereo Expand & Audio Balance
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceEvenly,
@@ -537,11 +498,11 @@ fun PowerampEqualizerScreen(
                             value = virtualizerStrength.toFloat(),
                             onValueChange = { viewModel.setVirtualizerStrength(it.toInt()) },
                             valueRange = 0f..1000f,
-                            label = "STEREO EXPAND",
+                            label = "WIDE SOUND",
                             displayValue = "${virtualizerStrength / 10}%",
                             knobSize = 92.dp,
                             accentColor = Poweramp_Purple,
-                            subText = "3D SPATIAL"
+                            subText = "3D STAGE"
                         )
 
                         PowerampRotaryKnob(
@@ -555,8 +516,8 @@ fun PowerampEqualizerScreen(
                                 else -> "CENTER"
                             },
                             knobSize = 92.dp,
-                            accentColor = colors.accentAmber,
-                            subText = "L <-> R"
+                            accentColor = colors.accentCyan,
+                            subText = "LEFT / RIGHT"
                         )
                     }
                 }
@@ -564,28 +525,24 @@ fun PowerampEqualizerScreen(
 
             Spacer(modifier = Modifier.height(20.dp))
 
-            // Section Header: Environmental Reverb Acoustics
+            // Section Header: Room Reverb
             Text(
-                text = "ENVIRONMENTAL REVERB ACOUSTICS",
-                style = MaterialTheme.typography.labelMedium.copy(
-                    fontWeight = FontWeight.Black,
-                    letterSpacing = 1.2.sp,
-                    fontSize = 11.sp
-                ),
-                color = colors.textSecondary,
-                modifier = Modifier.padding(horizontal = 16.dp)
+                text = "Room Reverb",
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                color = colors.textPrimary,
+                modifier = Modifier.padding(horizontal = 18.dp)
             )
 
             Spacer(modifier = Modifier.height(10.dp))
 
             val reverbOptions = listOf(
-                "OFF" to PresetReverb.PRESET_NONE.toInt(),
-                "STUDIO ROOM" to PresetReverb.PRESET_SMALLROOM.toInt(),
-                "CHAMBER" to PresetReverb.PRESET_MEDIUMROOM.toInt(),
-                "CONCERT HALL" to PresetReverb.PRESET_LARGEROOM.toInt(),
-                "ARENA" to PresetReverb.PRESET_MEDIUMHALL.toInt(),
-                "CATHEDRAL" to PresetReverb.PRESET_LARGEHALL.toInt(),
-                "PLATE" to PresetReverb.PRESET_PLATE.toInt()
+                "Off" to PresetReverb.PRESET_NONE.toInt(),
+                "Small Room" to PresetReverb.PRESET_SMALLROOM.toInt(),
+                "Chamber" to PresetReverb.PRESET_MEDIUMROOM.toInt(),
+                "Hall" to PresetReverb.PRESET_LARGEROOM.toInt(),
+                "Arena" to PresetReverb.PRESET_MEDIUMHALL.toInt(),
+                "Cathedral" to PresetReverb.PRESET_LARGEHALL.toInt(),
+                "Plate" to PresetReverb.PRESET_PLATE.toInt()
             )
 
             Row(
@@ -596,28 +553,11 @@ fun PowerampEqualizerScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 reverbOptions.forEach { (title, id) ->
-                    val isSelected = reverbPreset == id
-                    Surface(
-                        shape = RoundedCornerShape(8.dp),
-                        color = if (isSelected) colors.accentCyan.copy(alpha = 0.22f) else colors.surfaceVariant,
-                        border = androidx.compose.foundation.BorderStroke(
-                            1.dp,
-                            if (isSelected) colors.accentCyan else colors.border
-                        ),
-                        modifier = Modifier.clickable { viewModel.setReverbPreset(id) }
-                    ) {
-                        Text(
-                            text = title,
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontWeight = if (isSelected) FontWeight.Black else FontWeight.Bold,
-                                fontSize = 10.sp,
-                                letterSpacing = 0.5.sp
-                            ),
-                            color = if (isSelected) colors.accentCyan else colors.textSecondary,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp)
-                        )
-                    }
+                    com.example.ui.components.GlassPillChip(
+                        label = title,
+                        selected = reverbPreset == id,
+                        onClick = { viewModel.setReverbPreset(id) }
+                    )
                 }
             }
 

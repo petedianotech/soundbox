@@ -194,14 +194,16 @@ fun HomeScreen(
                     }
                 }
 
-                Box(modifier = Modifier.fillMaxSize().weight(1f)) {
-                    when (selectedTab) {
-                        HomeTab.SONGS -> SongsScreen(viewModel = viewModel, onSongSelected = { onNavigateToNowPlaying() })
-                        HomeTab.ALBUMS -> AlbumsScreen(viewModel = viewModel, onSongSelected = { onNavigateToNowPlaying() })
-                        HomeTab.ARTISTS -> ArtistsScreen(viewModel = viewModel, onSongSelected = { onNavigateToNowPlaying() })
-                        HomeTab.GENRES -> GenresScreen(viewModel = viewModel, onSongSelected = { onNavigateToNowPlaying() })
-                        HomeTab.FOLDERS -> FoldersScreen(viewModel = viewModel, onSongSelected = { onNavigateToNowPlaying() })
-                        HomeTab.PLAYLISTS -> PlaylistsScreen(viewModel = viewModel, onSongSelected = { onNavigateToNowPlaying() })
+                Column(modifier = Modifier.fillMaxSize().weight(1f)) {
+                    Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
+                        when (selectedTab) {
+                            HomeTab.SONGS -> SongsScreen(viewModel = viewModel, onSongSelected = { onNavigateToNowPlaying() })
+                            HomeTab.ALBUMS -> AlbumsScreen(viewModel = viewModel, onSongSelected = { onNavigateToNowPlaying() })
+                            HomeTab.ARTISTS -> ArtistsScreen(viewModel = viewModel, onSongSelected = { onNavigateToNowPlaying() })
+                            HomeTab.GENRES -> GenresScreen(viewModel = viewModel, onSongSelected = { onNavigateToNowPlaying() })
+                            HomeTab.FOLDERS -> FoldersScreen(viewModel = viewModel, onSongSelected = { onNavigateToNowPlaying() })
+                            HomeTab.PLAYLISTS -> PlaylistsScreen(viewModel = viewModel, onSongSelected = { onNavigateToNowPlaying() })
+                        }
                     }
 
                     MiniPlayer(
@@ -219,7 +221,7 @@ fun HomeScreen(
                         },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .align(Alignment.BottomCenter)
+                            .navigationBarsPadding()
                     )
                 }
             }
@@ -325,39 +327,77 @@ fun HomeScreen(
                     )
                 },
                 bottomBar = {
-                    // Floating frosted glass pill bottom navigation bar
-                    Box(
+                    // Solid opaque bottom dock prevents scrolled song rows from crushing or bleeding through
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .background(
+                                Brush.verticalGradient(
+                                    colors = if (colors.isDark) {
+                                        listOf(Color.Transparent, Color(0xE8070B18), Color(0xFF060A15))
+                                    } else {
+                                        listOf(Color.Transparent, Color(0xEBEBF3FD), Color(0xFFEAF2FC))
+                                    }
+                                )
+                            )
                             .navigationBarsPadding()
-                            .padding(horizontal = 12.dp, vertical = 8.dp)
                     ) {
-                        val navShape = RoundedCornerShape(30.dp)
-                        Row(
+                        MiniPlayer(
+                            currentSong = currentSong,
+                            isPlaying = isPlaying,
+                            onPlayPause = { viewModel.playPause() },
+                            onSkipNext = { viewModel.skipNext() },
+                            onSkipPrevious = { viewModel.skipPrevious() },
+                            onFavoriteToggle = { currentSong?.let { viewModel.toggleFavorite(it) } },
+                            isFavorite = currentSong?.isFavorite == true,
+                            onOpenNowPlaying = onNavigateToNowPlaying,
+                            progress = progress,
+                            onSeekProgress = { frac ->
+                                if (duration > 0) viewModel.seekTo((frac * duration).toLong())
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+
+                        Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(64.dp)
-                                .clip(navShape)
-                                .background(
-                                    Brush.linearGradient(
-                                        if (colors.isDark) listOf(Color(0xD6121C34), Color(0xC90B1224))
-                                        else listOf(Color(0xE8FFFFFF), Color(0xD4EDF4FE))
-                                    ),
-                                    navShape
-                                )
-                                .border(0.9.dp, colors.glassBorder, navShape)
-                                .padding(horizontal = 6.dp),
-                            horizontalArrangement = Arrangement.SpaceEvenly,
-                            verticalAlignment = Alignment.CenterVertically
+                                .padding(horizontal = 12.dp)
+                                .padding(top = 2.dp, bottom = 8.dp)
                         ) {
-                            visibleTabs.forEach { tab ->
-                                val selected = selectedTab == tab
-                                GlassBottomNavItem(
-                                    tab = tab,
-                                    selected = selected,
-                                    onClick = { selectedTab = tab },
-                                    modifier = Modifier.weight(1f)
-                                )
+                            val navShape = RoundedCornerShape(30.dp)
+                            Surface(
+                                shape = navShape,
+                                color = if (colors.isDark) Color(0xFF0E162B) else Color(0xFFFFFFFF),
+                                shadowElevation = 10.dp,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(64.dp)
+                                    .border(0.9.dp, colors.glassBorder, navShape)
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .background(
+                                            Brush.verticalGradient(
+                                                if (colors.isDark) listOf(Color(0xFF141E36), Color(0xFF0B1224))
+                                                else listOf(Color(0xFFFFFFFF), Color(0xFFF0F5FD))
+                                            ),
+                                            navShape
+                                        )
+                                        .padding(horizontal = 6.dp),
+                                    horizontalArrangement = Arrangement.SpaceEvenly,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    visibleTabs.forEach { tab ->
+                                        val selected = selectedTab == tab
+                                        GlassBottomNavItem(
+                                            tab = tab,
+                                            selected = selected,
+                                            onClick = { selectedTab = tab },
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
@@ -394,24 +434,6 @@ fun HomeScreen(
                             onSongSelected = { onNavigateToNowPlaying() }
                         )
                     }
-
-                    MiniPlayer(
-                        currentSong = currentSong,
-                        isPlaying = isPlaying,
-                        onPlayPause = { viewModel.playPause() },
-                        onSkipNext = { viewModel.skipNext() },
-                        onSkipPrevious = { viewModel.skipPrevious() },
-                        onFavoriteToggle = { currentSong?.let { viewModel.toggleFavorite(it) } },
-                        isFavorite = currentSong?.isFavorite == true,
-                        onOpenNowPlaying = onNavigateToNowPlaying,
-                        progress = progress,
-                        onSeekProgress = { frac ->
-                            if (duration > 0) viewModel.seekTo((frac * duration).toLong())
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .align(Alignment.BottomCenter)
-                    )
                 }
             }
         }

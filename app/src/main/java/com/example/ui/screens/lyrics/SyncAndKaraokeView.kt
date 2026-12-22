@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Undo
@@ -29,6 +30,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
+import com.example.ui.components.GlassCard
+import com.example.ui.theme.SoundboxButtonShapes
 import com.example.ui.theme.SoundboxTheme
 import java.util.Locale
 
@@ -88,22 +91,21 @@ fun SyncAndKaraokeView(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(colors.background)
+            .background(Color.Transparent)
     ) {
-        // COMPACT TOP CONTROL DECK (Single slider, compact buttons, maximum vertical room for lyrics)
-        Surface(
+        // COMPACT FROSTED GLASS TOP CONTROL DECK
+        GlassCard(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 4.dp),
-            shape = RoundedCornerShape(10.dp),
-            color = colors.surface,
-            border = BorderStroke(1.dp, colors.border)
+                .padding(horizontal = 12.dp, vertical = 6.dp),
+            shape = SoundboxButtonShapes.GlassCardLarge,
+            elevated = true
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 10.dp, vertical = 6.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
+                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 // Top controls row: Replay 5s, Play/Pause, Forward 5s, Time, Cut Intro, Auto-scroll
                 Row(
@@ -113,44 +115,51 @@ fun SyncAndKaraokeView(
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        horizontalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
                         IconButton(
-                            onClick = { onSeekTo((currentPosition - 5000L).coerceAtLeast(0L)) },
-                            modifier = Modifier.size(30.dp)
+                            onClick = { onSeekTo((currentPosition - 5000L).coerceAtLeast(0L)) }
                         ) {
                             Icon(
                                 painter = painterResource(R.drawable.ic_sb_replay_5),
                                 contentDescription = "Back 5s",
                                 tint = colors.textPrimary,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(20.dp)
                             )
                         }
 
-                        FilledIconButton(
-                            onClick = onPlayPause,
-                            colors = IconButtonDefaults.filledIconButtonColors(
-                                containerColor = if (isPlaying) colors.accentLime else colors.accentCyan,
-                                contentColor = Color.Black
-                            ),
-                            modifier = Modifier.size(32.dp)
+                        Box(
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .size(48.dp)
+                                .clickable(onClick = onPlayPause),
+                            contentAlignment = Alignment.Center
                         ) {
-                            Icon(
-                                painter = painterResource(if (isPlaying) R.drawable.ic_sb_pause else R.drawable.ic_sb_play),
-                                contentDescription = if (isPlaying) "Pause" else "Play",
-                                modifier = Modifier.size(16.dp)
-                            )
+                            Surface(
+                                shape = CircleShape,
+                                color = if (isPlaying) colors.accentIndigo else colors.accentCyan,
+                                shadowElevation = 4.dp,
+                                modifier = Modifier.size(38.dp)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        painter = painterResource(if (isPlaying) R.drawable.ic_sb_pause else R.drawable.ic_sb_play),
+                                        contentDescription = if (isPlaying) "Pause" else "Play",
+                                        tint = Color(0xFF041423),
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                            }
                         }
 
                         IconButton(
-                            onClick = { onSeekTo((currentPosition + 5000L).coerceAtMost(songDuration)) },
-                            modifier = Modifier.size(30.dp)
+                            onClick = { onSeekTo((currentPosition + 5000L).coerceAtMost(songDuration)) }
                         ) {
                             Icon(
                                 painter = painterResource(R.drawable.ic_sb_forward_5),
                                 contentDescription = "Forward 5s",
                                 tint = colors.textPrimary,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(20.dp)
                             )
                         }
 
@@ -161,67 +170,74 @@ fun SyncAndKaraokeView(
                                 fontSize = 11.sp,
                                 fontFamily = FontFamily.Monospace
                             ),
-                            color = if (isPlaying) colors.accentLime else colors.accentCyan
+                            color = if (isPlaying) colors.accentIndigo else colors.accentCyan
                         )
                     }
 
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        OutlinedButton(
+                        Surface(
                             onClick = onAlignVideoIntro,
-                            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp),
-                            shape = RoundedCornerShape(6.dp),
-                            modifier = Modifier.height(26.dp),
-                            border = BorderStroke(1.dp, colors.accentCyan.copy(alpha = 0.5f))
+                            shape = CircleShape,
+                            color = colors.accentCyan.copy(alpha = 0.14f),
+                            border = BorderStroke(0.9.dp, colors.accentCyan.copy(alpha = 0.5f)),
+                            modifier = Modifier.minimumInteractiveComponentSize()
                         ) {
-                            Icon(
-                                Icons.Default.ContentCut,
-                                contentDescription = null,
-                                modifier = Modifier.size(12.dp),
-                                tint = colors.accentCyan
-                            )
-                            Spacer(modifier = Modifier.width(3.dp))
-                            Text(
-                                "Cut Intro",
-                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                                color = colors.accentCyan
-                            )
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Icon(
+                                    Icons.Default.ContentCut,
+                                    contentDescription = "Align intro",
+                                    modifier = Modifier.size(13.dp),
+                                    tint = colors.accentCyan
+                                )
+                                Text(
+                                    "Align Intro",
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.SemiBold
+                                    ),
+                                    color = colors.accentCyan
+                                )
+                            }
                         }
 
-                        FilterChip(
-                            selected = autoScrollEnabled,
+                        Surface(
                             onClick = { autoScrollEnabled = !autoScrollEnabled },
-                            label = {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(3.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = if (autoScrollEnabled) Icons.Default.SwapVert else Icons.Default.PauseCircle,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(12.dp),
-                                        tint = if (autoScrollEnabled) colors.accentCyan else colors.textMuted
-                                    )
-                                    Text(
-                                        text = if (autoScrollEnabled) "Auto-Scroll: ON" else "Auto-Scroll: OFF",
-                                        style = MaterialTheme.typography.labelSmall.copy(
-                                            fontSize = 10.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            fontFamily = FontFamily.Monospace
-                                        )
-                                    )
-                                }
-                            },
-                            modifier = Modifier.height(28.dp),
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = colors.accentCyan.copy(alpha = 0.2f),
-                                selectedLabelColor = colors.accentCyan,
-                                containerColor = colors.surfaceVariant,
-                                labelColor = colors.textSecondary
-                            )
-                        )
+                            shape = CircleShape,
+                            color = if (autoScrollEnabled) colors.accentCyan.copy(alpha = 0.22f) else colors.surfaceVariant.copy(alpha = 0.72f),
+                            border = BorderStroke(
+                                0.9.dp,
+                                if (autoScrollEnabled) colors.accentCyan.copy(alpha = 0.6f) else colors.borderSubtle
+                            ),
+                            modifier = Modifier.minimumInteractiveComponentSize()
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Icon(
+                                    imageVector = if (autoScrollEnabled) Icons.Default.SwapVert else Icons.Default.PauseCircle,
+                                    contentDescription = "Toggle auto-scroll",
+                                    modifier = Modifier.size(13.dp),
+                                    tint = if (autoScrollEnabled) colors.accentCyan else colors.textMuted
+                                )
+                                Text(
+                                    text = if (autoScrollEnabled) "Auto" else "Manual",
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.SemiBold
+                                    ),
+                                    color = if (autoScrollEnabled) colors.accentCyan else colors.textSecondary
+                                )
+                            }
+                        }
                     }
                 }
 
@@ -234,13 +250,13 @@ fun SyncAndKaraokeView(
                             onSeekTo(target)
                         },
                         colors = SliderDefaults.colors(
-                            thumbColor = if (isPlaying) colors.accentLime else colors.accentCyan,
-                            activeTrackColor = if (isPlaying) colors.accentLime else colors.accentCyan,
-                            inactiveTrackColor = colors.surfaceVariant
+                            thumbColor = if (isPlaying) colors.accentIndigo else colors.accentCyan,
+                            activeTrackColor = if (isPlaying) colors.accentIndigo else colors.accentCyan,
+                            inactiveTrackColor = colors.textPrimary.copy(alpha = 0.14f)
                         ),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(18.dp)
+                            .height(22.dp)
                     )
                 }
             }

@@ -45,6 +45,8 @@ import com.example.R
 import com.example.data.model.Song
 import com.example.player.LyricsManager
 import com.example.ui.components.ArtworkThumbnail
+import com.example.ui.components.GlassBackground
+import com.example.ui.components.GlassIconButton
 import com.example.ui.components.poweramp.PowerampWaveformBar
 import com.example.ui.theme.Poweramp_Amber
 import com.example.ui.theme.Poweramp_Cyan
@@ -372,48 +374,49 @@ fun LyricsSyncEditorScreen(
         }
     }
 
+    GlassBackground {
     Scaffold(
-        containerColor = colors.background,
+        containerColor = Color.Transparent,
         topBar = {
             TopAppBar(
                 title = {
                     Column {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Text(
-                                text = "LYRICS & LRC STUDIO",
+                                text = "Lyrics Studio",
                                 style = MaterialTheme.typography.titleMedium.copy(
-                                    fontWeight = FontWeight.Black,
-                                    letterSpacing = 1.1.sp,
-                                    fontFamily = FontFamily.Monospace
+                                    fontWeight = FontWeight.Bold,
+                                    letterSpacing = 0.2.sp
                                 ),
-                                color = colors.accentCyan
+                                color = colors.textPrimary
                             )
                             Surface(
-                                shape = RoundedCornerShape(4.dp),
-                                color = colors.accentLime.copy(alpha = 0.2f)
+                                shape = CircleShape,
+                                color = colors.accentCyan.copy(alpha = 0.16f),
+                                border = BorderStroke(0.8.dp, colors.accentCyan.copy(alpha = 0.45f))
                             ) {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(3.dp),
-                                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                                 ) {
                                     Box(
                                         modifier = Modifier
-                                            .size(5.dp)
+                                            .size(6.dp)
                                             .clip(CircleShape)
-                                            .background(colors.accentLime)
+                                            .background(colors.accentCyan)
                                     )
                                     Text(
                                         text = "LIVE SYNC",
                                         style = MaterialTheme.typography.labelSmall.copy(
-                                            fontSize = 8.sp,
-                                            fontWeight = FontWeight.Black,
-                                            fontFamily = FontFamily.Monospace
+                                            fontSize = 9.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            letterSpacing = 0.6.sp
                                         ),
-                                        color = colors.accentLime
+                                        color = colors.accentCyan
                                     )
                                 }
                             }
@@ -430,11 +433,15 @@ fun LyricsSyncEditorScreen(
                     }
                 },
                 navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
+                    GlassIconButton(
+                        onClick = onNavigateBack,
+                        modifier = Modifier.padding(start = 4.dp)
+                    ) {
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Back",
-                            tint = colors.textPrimary
+                            tint = colors.textPrimary,
+                            modifier = Modifier.size(19.dp)
                         )
                     }
                 },
@@ -457,13 +464,14 @@ fun LyricsSyncEditorScreen(
                     }
 
                     // Save Button
-                    FilledTonalButton(
+                    Button(
                         onClick = { saveLyricsToDisk() },
-                        colors = ButtonDefaults.filledTonalButtonColors(
+                        shape = CircleShape,
+                        colors = ButtonDefaults.buttonColors(
                             containerColor = colors.accentCyan,
-                            contentColor = Color.Black
+                            contentColor = Color(0xFF041423)
                         ),
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
                         modifier = Modifier.padding(end = 8.dp)
                     ) {
                         Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -472,7 +480,7 @@ fun LyricsSyncEditorScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = colors.topBarBackground
+                    containerColor = Color.Transparent
                 )
             )
         }
@@ -1009,6 +1017,7 @@ fun LyricsSyncEditorScreen(
                 }
             }
         )
+    }
     }
 }
 

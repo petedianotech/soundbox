@@ -89,7 +89,7 @@ fun SongsScreen(
         } else {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(top = 6.dp, bottom = 112.dp)
+                contentPadding = PaddingValues(top = 6.dp, bottom = 28.dp)
             ) {
                 // Premium Glassmorphic Hero Control Card
                 item(key = "songs_hero_header") {

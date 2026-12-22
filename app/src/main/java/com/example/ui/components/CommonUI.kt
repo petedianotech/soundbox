@@ -414,24 +414,25 @@ fun MiniPlayer(
             val swipeThreshold = 110f
             val capsuleShape = RoundedCornerShape(26.dp)
 
-            val glassFill = Brush.linearGradient(
+            val glassFill = Brush.verticalGradient(
                 if (colors.isDark) {
-                    listOf(Color(0xD815203A), Color(0xCC0D1428))
+                    listOf(Color(0xFF141E38), Color(0xFF0C1326))
                 } else {
-                    listOf(Color(0xEBFFFFFF), Color(0xD9EAF2FE))
+                    listOf(Color(0xFFFFFFFF), Color(0xFFF0F5FD))
                 }
             )
             val borderBrush = Brush.linearGradient(
                 listOf(
-                    colors.glassBorder,
-                    colors.accentIndigo.copy(alpha = 0.28f)
+                    if (colors.isDark) Color(0x66E0F2FE) else Color(0xCCFFFFFF),
+                    colors.accentCyan.copy(alpha = if (colors.isDark) 0.38f else 0.30f),
+                    colors.accentIndigo.copy(alpha = 0.25f)
                 )
             )
 
-            Box(
+            Surface(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 8.dp)
+                    .padding(horizontal = 12.dp, vertical = 6.dp)
                     .offset { IntOffset(offsetX.toInt(), 0) }
                     .pointerInput(song.id) {
                         detectHorizontalDragGestures(
@@ -453,8 +454,12 @@ fun MiniPlayer(
                     .clip(capsuleShape)
                     .background(glassFill, capsuleShape)
                     .border(1.dp, borderBrush, capsuleShape)
-                    .clickable { onOpenNowPlaying() }
+                    .clickable { onOpenNowPlaying() },
+                shape = capsuleShape,
+                color = if (colors.isDark) Color(0xFF0F1830) else Color(0xFFF8FAFF),
+                shadowElevation = if (colors.isDark) 14.dp else 10.dp
             ) {
+                Box(modifier = Modifier.background(glassFill)) {
                 Column(modifier = Modifier.fillMaxWidth()) {
                     Row(
                         modifier = Modifier
@@ -613,6 +618,7 @@ fun MiniPlayer(
                                 )
                         )
                     }
+                }
                 }
             }
         }

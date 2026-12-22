@@ -29,6 +29,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.model.DuplicateGroup
 import com.example.data.model.Song
+import com.example.ui.components.GlassBackground
+import com.example.ui.components.GlassCard
+import com.example.ui.components.GlassIconButton
+import com.example.ui.theme.SoundboxButtonShapes
 import com.example.ui.theme.SoundboxTheme
 import com.example.ui.viewmodel.MusicViewModel
 
@@ -72,6 +76,7 @@ fun LibraryCleanerScreen(
         }
     }
 
+    GlassBackground {
     Scaffold(
         topBar = {
             TopAppBar(
@@ -81,42 +86,37 @@ fun LibraryCleanerScreen(
                             text = "Library Cleaner",
                             style = MaterialTheme.typography.titleLarge.copy(
                                 fontWeight = FontWeight.Bold,
-                                letterSpacing = 0.5.sp
+                                letterSpacing = 0.2.sp
                             ),
                             color = colors.textPrimary
                         )
                         Text(
-                            text = "Duplicates & low-bitrate audio cleaner",
+                            text = "Find duplicate and low-bitrate songs",
                             style = MaterialTheme.typography.labelMedium,
                             color = colors.textSecondary
                         )
                     }
                 },
                 navigationIcon = {
-                    Surface(
+                    GlassIconButton(
                         onClick = onNavigateBack,
-                        shape = com.example.ui.theme.SoundboxButtonShapes.CompactIcon,
-                        color = colors.surfaceElevated,
-                        border = androidx.compose.foundation.BorderStroke(0.5.dp, colors.borderSubtle),
-                        modifier = Modifier.padding(start = 12.dp).size(36.dp)
+                        modifier = Modifier.padding(start = 4.dp)
                     ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = "Back",
-                                tint = colors.textPrimary,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Back",
+                            tint = colors.textPrimary,
+                            modifier = Modifier.size(19.dp)
+                        )
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = colors.topBarBackground
+                    containerColor = Color.Transparent
                 )
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
-        containerColor = colors.background
+        containerColor = Color.Transparent
     ) { paddingValues ->
         LazyColumn(
             modifier = Modifier
@@ -142,20 +142,23 @@ fun LibraryCleanerScreen(
 
             // Tab Row
             item {
-                TabRow(
-                    selectedTabIndex = selectedTab,
-                    containerColor = colors.surfaceVariant,
-                    contentColor = colors.accentCyan,
-                    indicator = { tabPositions ->
-                        TabRowDefaults.SecondaryIndicator(
-                            Modifier.tabIndicatorOffset(tabPositions[selectedTab]),
-                            color = colors.accentCyan
-                        )
-                    },
-                    divider = {
-                        HorizontalDivider(color = colors.borderSubtle)
-                    }
+                GlassCard(
+                    shape = CircleShape,
+                    elevated = false,
+                    modifier = Modifier.fillMaxWidth()
                 ) {
+                    TabRow(
+                        selectedTabIndex = selectedTab,
+                        containerColor = Color.Transparent,
+                        contentColor = colors.accentCyan,
+                        indicator = { tabPositions ->
+                            TabRowDefaults.SecondaryIndicator(
+                                Modifier.tabIndicatorOffset(tabPositions[selectedTab]),
+                                color = colors.accentCyan
+                            )
+                        },
+                        divider = {}
+                    ) {
                     Tab(
                         selected = selectedTab == 0,
                         onClick = { selectedTab = 0 },
@@ -178,6 +181,7 @@ fun LibraryCleanerScreen(
                             )
                         }
                     )
+                }
                 }
             }
 
@@ -232,8 +236,8 @@ fun LibraryCleanerScreen(
                                     containerColor = colors.accentAmber,
                                     contentColor = Color.Black
                                 ),
-                                shape = RoundedCornerShape(8.dp),
-                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                                shape = CircleShape,
+                                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
                             ) {
                                 Text("Remove All", fontWeight = FontWeight.Bold, fontSize = 12.sp)
                             }
@@ -253,6 +257,7 @@ fun LibraryCleanerScreen(
             }
         }
     }
+    }
 }
 
 @Composable
@@ -264,22 +269,12 @@ fun CleanerHeroCard(
 ) {
     val colors = SoundboxTheme.colors
 
-    Card(
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
-            .background(
-                Brush.linearGradient(
-                    colors = listOf(
-                        colors.accentAmber.copy(alpha = 0.20f),
-                        colors.accentCyan.copy(alpha = 0.15f),
-                        colors.surfaceElevated
-                    )
-                )
-            )
-            .border(1.dp, colors.accentAmber.copy(alpha = 0.4f), RoundedCornerShape(20.dp))
+    GlassCard(
+        shape = SoundboxButtonShapes.GlassCardLarge,
+        elevated = true,
+        accentTint = colors.accentIndigo,
+        borderColor = colors.accentCyan.copy(alpha = 0.42f),
+        modifier = Modifier.fillMaxWidth()
     ) {
         Column(
             modifier = Modifier
@@ -292,25 +287,25 @@ fun CleanerHeroCard(
             ) {
                 Surface(
                     shape = CircleShape,
-                    color = colors.accentAmber.copy(alpha = 0.2f),
+                    color = colors.accentCyan.copy(alpha = 0.2f),
                     modifier = Modifier.size(36.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = Icons.Default.CleaningServices,
                             contentDescription = null,
-                            tint = colors.accentAmber,
+                            tint = colors.accentCyan,
                             modifier = Modifier.size(20.dp)
                         )
                     }
                 }
                 Text(
-                    text = "POTENTIAL STORAGE SAVINGS",
+                    text = "STORAGE YOU CAN SAVE",
                     style = MaterialTheme.typography.labelMedium.copy(
                         fontWeight = FontWeight.Bold,
-                        letterSpacing = 1.2.sp
+                        letterSpacing = 1.1.sp
                     ),
-                    color = colors.accentAmber
+                    color = colors.accentCyan
                 )
             }
 
@@ -326,7 +321,7 @@ fun CleanerHeroCard(
             )
 
             Text(
-                text = "$duplicatesCount duplicate groups • $lowQualityCount low-bitrate recordings",
+                text = "$duplicatesCount duplicate groups • $lowQualityCount low-bitrate songs",
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.textSecondary
             )
@@ -336,11 +331,13 @@ fun CleanerHeroCard(
                 Button(
                     onClick = onCleanAllDuplicates,
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = colors.accentAmber,
-                        contentColor = Color.Black
+                        containerColor = colors.accentCyan,
+                        contentColor = Color(0xFF041423)
                     ),
-                    shape = RoundedCornerShape(10.dp),
-                    modifier = Modifier.fillMaxWidth()
+                    shape = CircleShape,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Default.AutoFixHigh,
@@ -349,7 +346,7 @@ fun CleanerHeroCard(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "Auto-Clean Duplicates (Keep Best Quality)",
+                        text = "Clean Duplicates (Keep Best Copy)",
                         fontWeight = FontWeight.Bold
                     )
                 }
@@ -365,10 +362,9 @@ fun DuplicateGroupCard(
 ) {
     val colors = SoundboxTheme.colors
 
-    Card(
-        shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = colors.surface),
-        border = androidx.compose.foundation.BorderStroke(1.dp, colors.borderSubtle),
+    GlassCard(
+        shape = SoundboxButtonShapes.GlassCard,
+        elevated = false,
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
@@ -399,8 +395,8 @@ fun DuplicateGroupCard(
                         containerColor = colors.accentCyan,
                         contentColor = Color.Black
                     ),
-                    shape = RoundedCornerShape(8.dp),
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+                    shape = CircleShape,
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
                 ) {
                     Text("Keep Best", fontWeight = FontWeight.Bold, fontSize = 11.sp)
                 }
@@ -442,10 +438,9 @@ fun LowQualityTrackCard(
 ) {
     val colors = SoundboxTheme.colors
 
-    Card(
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = colors.surface),
-        border = androidx.compose.foundation.BorderStroke(1.dp, colors.borderSubtle),
+    GlassCard(
+        shape = SoundboxButtonShapes.GlassCard,
+        elevated = false,
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(

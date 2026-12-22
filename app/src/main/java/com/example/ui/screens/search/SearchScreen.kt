@@ -90,6 +90,7 @@ fun SearchScreen(
             Column(
                 modifier = Modifier.fillMaxSize()
             ) {
+                Column(modifier = Modifier.fillMaxWidth().weight(1f)) {
                 // Header Row containing pill glass Search input
                 Row(
                     modifier = Modifier
@@ -285,7 +286,7 @@ fun SearchScreen(
 
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(bottom = 110.dp)
+                        contentPadding = PaddingValues(bottom = 24.dp)
                     ) {
                         items(filteredSongs, key = { it.id }) { song ->
                             TrackRow(
@@ -301,15 +302,9 @@ fun SearchScreen(
                         }
                     }
                 }
-            }
+                }
 
-            // Floating MiniPlayer
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .navigationBarsPadding(),
-                contentAlignment = Alignment.BottomCenter
-            ) {
+                // Opaque MiniPlayer docked cleanly below search results
                 MiniPlayer(
                     currentSong = currentSong,
                     isPlaying = isPlaying,
@@ -325,7 +320,9 @@ fun SearchScreen(
                             viewModel.seekTo((frac * duration).toLong())
                         }
                     },
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .navigationBarsPadding()
                 )
             }
         }

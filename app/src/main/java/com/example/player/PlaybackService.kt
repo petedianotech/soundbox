@@ -8,31 +8,89 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.graphics.Bitmap
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.util.Log
+import androidx.annotation.OptIn
+import androidx.media3.common.MediaMetadata
+import androidx.media3.common.util.BitmapLoader
+import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.CommandButton
+import androidx.media3.session.DefaultMediaNotificationProvider
+import androidx.media3.session.MediaNotification
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
-import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionResult
-import com.google.common.util.concurrent.ListenableFuture
+import com.example.MainActivity
+import com.example.R
+import com.example.ui.screens.lockscreen.LockscreenPlayerActivity
+import com.example.util.AlbumArtHelper
+import com.example.util.SettingsManager
 import com.google.common.util.concurrent.Futures
+import com.google.common.util.concurrent.ListenableFuture
+import com.google.common.util.concurrent.ListeningExecutorService
+import com.google.common.util.concurrent.MoreExecutors
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
-import com.example.MainActivity
-import com.example.R
-import com.example.ui.screens.lockscreen.LockscreenPlayerActivity
-import com.example.util.SettingsManager
+import java.util.concurrent.Callable
+import java.util.concurrent.Executors
 
+/**
+ * Custom Media3 BitmapLoader ensuring crisp, reliable album art in the system notification,
+ * lockscreen media card, Bluetooth displays, and Android Auto — including both embedded cover
+ * images and Soundbox's vector fallback artwork drawables.
+ */
+@OptIn(UnstableApi::class)
+private class SoundboxBitmapLoader(
+    private val context: Context
+) : BitmapLoader {
+    private val executor: ListeningExecutorService =
+        MoreExecutors.listeningDecorator(Executors.newSingleThreadExecutor())
+
+    override fun supportsMimeType(mimeType: String): Boolean {
+        return mimeType.startsWith("image/")
+    }
+
+    override fun decodeBitmap(data: ByteArray): ListenableFuture<Bitmap> {
+        return executor.submit(Callable {
+            AlbumArtHelper.decodeSampledBytes(data, maxDimension = 512)
+                ?: AlbumArtHelper.getArtworkBitmap(context, null, maxDimension = 512)
+                ?: Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888)
+        })
+    }
+
+    override fun loadBitmap(uri: Uri): ListenableFuture<Bitmap> {
+        return executor.submit(Callable {
+            AlbumArtHelper.getArtworkBitmapFromUri(context, uri, maxDimension = 512)
+                ?: AlbumArtHelper.getArtworkBitmap(
+                    context,
+                    PlaybackManager.getInstance(context).currentSong.value,
+                    maxDimension = 512
+                )
+                ?: Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888)
+        })
+    }
+
+    fun shutdown() {
+        try {
+            executor.shutdownNow()
+        } catch (_: Exception) {
+        }
+    }
+}
+
+@OptIn(UnstableApi::class)
 class PlaybackService : MediaSessionService() {
 
     private var mediaSession: MediaSession? = null
+    private var bitmapLoader: SoundboxBitmapLoader? = null
     private val serviceScope = CoroutineScope(Dispatchers.Main + SupervisorJob())
     private var isScreenOffReceiverRegistered = false
 
@@ -69,9 +127,10 @@ class PlaybackService : MediaSessionService() {
         super.onCreate()
         createNotificationChannel()
 
-        // Bind to the active ExoPlayer instance in PlaybackManager
         val pbManager = PlaybackManager.getInstance(this)
         val initialPlayer = pbManager.player
+        val loader = SoundboxBitmapLoader(applicationContext)
+        bitmapLoader = loader
 
         pbManager.onActivePlayerChanged = { activeP ->
             mediaSession?.setPlayer(activeP)
@@ -91,7 +150,6 @@ class PlaybackService : MediaSessionService() {
             Log.w("PlaybackService", "Failed to register screenOffReceiver", e)
         }
 
-        // Create launch intent for notification click
         val launchIntent = Intent(this, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
         }
@@ -101,36 +159,18 @@ class PlaybackService : MediaSessionService() {
             launchIntent,
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
-        
+
         val customCommandToggleFavorite = SessionCommand(ACTION_TOGGLE_FAVORITE, Bundle.EMPTY)
         val customCommandRewind10 = SessionCommand(ACTION_REWIND_10, Bundle.EMPTY)
         val customCommandForward10 = SessionCommand(ACTION_FORWARD_10, Bundle.EMPTY)
         val customCommandOpenLockscreen = SessionCommand(ACTION_OPEN_LOCKSCREEN, Bundle.EMPTY)
 
         val initialIsLiked = pbManager.currentSong.value?.isFavorite == true
-        val initialLikeButton = buildLikeButton(initialIsLiked)
 
-        val rewindButton = CommandButton.Builder()
-            .setDisplayName("Rewind 10s")
-            .setSessionCommand(customCommandRewind10)
-            .setIconResId(R.drawable.ic_replay_10)
-            .build()
-
-        val forwardButton = CommandButton.Builder()
-            .setDisplayName("Forward 10s")
-            .setSessionCommand(customCommandForward10)
-            .setIconResId(R.drawable.ic_forward_10)
-            .build()
-
-        val lockscreenButton = CommandButton.Builder()
-            .setDisplayName("Lockscreen & Lyrics")
-            .setSessionCommand(customCommandOpenLockscreen)
-            .setIconResId(R.drawable.ic_music_note)
-            .build()
-            
         mediaSession = MediaSession.Builder(this, initialPlayer)
             .setSessionActivity(pendingIntent)
-            .setCustomLayout(listOf(rewindButton, initialLikeButton, forwardButton, lockscreenButton))
+            .setBitmapLoader(loader)
+            .setCustomLayout(buildCustomButtons(initialIsLiked))
             .setCallback(object : MediaSession.Callback {
                 override fun onConnect(
                     session: MediaSession,
@@ -156,10 +196,7 @@ class PlaybackService : MediaSessionService() {
                     val currentPlayer = pbManager.player
                     when (customCommand.customAction) {
                         ACTION_TOGGLE_FAVORITE -> {
-                            val currentSong = pbManager.currentSong.value
-                            if (currentSong != null) {
-                                pbManager.toggleFavorite(currentSong)
-                            }
+                            pbManager.currentSong.value?.let { pbManager.toggleFavorite(it) }
                         }
                         ACTION_FORWARD_10 -> {
                             val cur = currentPlayer.currentPosition
@@ -168,8 +205,7 @@ class PlaybackService : MediaSessionService() {
                             currentPlayer.seekTo(target)
                         }
                         ACTION_REWIND_10 -> {
-                            val cur = currentPlayer.currentPosition
-                            val target = (cur - 10000).coerceAtLeast(0L)
+                            val target = (currentPlayer.currentPosition - 10000).coerceAtLeast(0L)
                             currentPlayer.seekTo(target)
                         }
                         ACTION_OPEN_LOCKSCREEN -> {
@@ -183,11 +219,32 @@ class PlaybackService : MediaSessionService() {
                 }
             })
             .build()
-            
-        // Observe current song in PlaybackManager to update notification Like button state
+
+        // Keep Like button & notification metadata fresh when song changes
         serviceScope.launch {
             pbManager.currentSong.collectLatest { song ->
                 updateNotificationLayout(song?.isFavorite == true)
+                song?.let { current ->
+                    val artBitmap = kotlinx.coroutines.withContext(Dispatchers.IO) {
+                        AlbumArtHelper.getArtworkBitmap(this@PlaybackService, current, maxDimension = 512)
+                    }
+                    if (artBitmap != null && pbManager.currentSong.value?.id == current.id) {
+                        val safeArtist = current.artist.takeIf {
+                            it.isNotBlank() && !it.equals("<unknown>", ignoreCase = true)
+                        } ?: "Unknown Artist"
+                        val safeAlbum = current.album.takeIf {
+                            it.isNotBlank() && !it.equals("<unknown>", ignoreCase = true)
+                        } ?: "Soundbox"
+                        val metadata = MediaMetadata.Builder()
+                            .setTitle(current.title)
+                            .setDisplayTitle(current.title)
+                            .setArtist(safeArtist)
+                            .setAlbumTitle(safeAlbum)
+                            .setArtworkUri(AlbumArtHelper.getArtworkUri(this@PlaybackService, current))
+                            .build()
+                        pbManager.player.playlistMetadata = metadata
+                    }
+                }
             }
         }
 
@@ -224,9 +281,8 @@ class PlaybackService : MediaSessionService() {
                         if (!activeLine.isNullOrBlank() && activeLine != lastLyricText) {
                             lastLyricText = activeLine
                             val activePlayer = pbManager.player
-                            val currentMetadata = activePlayer.mediaMetadata
-                            val updatedMetadata = currentMetadata.buildUpon()
-                                .setSubtitle("🎵 $activeLine")
+                            val updatedMetadata = activePlayer.mediaMetadata.buildUpon()
+                                .setSubtitle(activeLine)
                                 .setDescription(activeLine)
                                 .build()
                             activePlayer.playlistMetadata = updatedMetadata
@@ -236,13 +292,51 @@ class PlaybackService : MediaSessionService() {
             }
         }
 
-        // Use DefaultMediaNotificationProvider with public lockscreen visibility
-        val notificationProvider = DefaultMediaNotificationProvider.Builder(this)
+        // Enhanced Media3 Notification Provider with reliable high-res artwork, sky-cyan accent & public visibility
+        val baseProvider = DefaultMediaNotificationProvider.Builder(this)
             .setChannelId(CHANNEL_ID)
             .setChannelName(R.string.notification_channel_name)
             .build()
-        notificationProvider.setSmallIcon(R.drawable.ic_music_note)
-        setMediaNotificationProvider(notificationProvider)
+        baseProvider.setSmallIcon(R.drawable.ic_music_note)
+
+        val styledProvider = object : MediaNotification.Provider {
+            override fun createNotification(
+                mediaSession: MediaSession,
+                customLayout: com.google.common.collect.ImmutableList<CommandButton>,
+                actionFactory: MediaNotification.ActionFactory,
+                onNotificationChangedCallback: MediaNotification.Provider.Callback
+            ): MediaNotification {
+                val baseNotification = baseProvider.createNotification(
+                    mediaSession,
+                    customLayout,
+                    actionFactory,
+                    onNotificationChangedCallback
+                )
+                val song = pbManager.currentSong.value
+                val notif = baseNotification.notification
+                notif.color = 0xFF0284C7.toInt()
+                notif.visibility = Notification.VISIBILITY_PUBLIC
+                notif.flags = notif.flags or Notification.FLAG_NO_CLEAR
+
+                // Guarantee rich large icon artwork on older OEM shades as well as modern Android 13–15 media cards
+                if (song != null && notif.getLargeIcon() == null) {
+                    val bmp = AlbumArtHelper.getArtworkBitmap(this@PlaybackService, song, maxDimension = 512)
+                    if (bmp != null) {
+                        @Suppress("DEPRECATION")
+                        notif.largeIcon = bmp
+                    }
+                }
+                return MediaNotification(baseNotification.notificationId, notif)
+            }
+
+            override fun handleCustomCommand(
+                session: MediaSession,
+                action: String,
+                extras: Bundle
+            ): Boolean = baseProvider.handleCustomCommand(session, action, extras)
+        }
+
+        setMediaNotificationProvider(styledProvider)
     }
 
     private fun buildLikeButton(isLiked: Boolean): CommandButton {
@@ -254,32 +348,30 @@ class PlaybackService : MediaSessionService() {
             .build()
     }
 
-    private fun updateNotificationLayout(isLiked: Boolean) {
-        val customCommandRewind10 = SessionCommand(ACTION_REWIND_10, Bundle.EMPTY)
-        val customCommandForward10 = SessionCommand(ACTION_FORWARD_10, Bundle.EMPTY)
-        val customCommandOpenLockscreen = SessionCommand(ACTION_OPEN_LOCKSCREEN, Bundle.EMPTY)
-
+    private fun buildCustomButtons(isLiked: Boolean): List<CommandButton> {
         val rewindButton = CommandButton.Builder()
             .setDisplayName("Rewind 10s")
-            .setSessionCommand(customCommandRewind10)
+            .setSessionCommand(SessionCommand(ACTION_REWIND_10, Bundle.EMPTY))
             .setIconResId(R.drawable.ic_replay_10)
             .build()
 
         val forwardButton = CommandButton.Builder()
             .setDisplayName("Forward 10s")
-            .setSessionCommand(customCommandForward10)
+            .setSessionCommand(SessionCommand(ACTION_FORWARD_10, Bundle.EMPTY))
             .setIconResId(R.drawable.ic_forward_10)
             .build()
 
         val lockscreenButton = CommandButton.Builder()
-            .setDisplayName("Lockscreen & Lyrics")
-            .setSessionCommand(customCommandOpenLockscreen)
+            .setDisplayName("Lyrics")
+            .setSessionCommand(SessionCommand(ACTION_OPEN_LOCKSCREEN, Bundle.EMPTY))
             .setIconResId(R.drawable.ic_music_note)
             .build()
 
-        val likeButton = buildLikeButton(isLiked)
+        return listOf(buildLikeButton(isLiked), rewindButton, forwardButton, lockscreenButton)
+    }
 
-        mediaSession?.setCustomLayout(listOf(rewindButton, likeButton, forwardButton, lockscreenButton))
+    private fun updateNotificationLayout(isLiked: Boolean) {
+        mediaSession?.setCustomLayout(buildCustomButtons(isLiked))
     }
 
     private fun createNotificationChannel() {
@@ -317,12 +409,14 @@ class PlaybackService : MediaSessionService() {
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
         if (level >= TRIM_MEMORY_BACKGROUND || level >= TRIM_MEMORY_RUNNING_LOW) {
-            com.example.util.AlbumArtHelper.clearMemoryCache()
+            AlbumArtHelper.clearMemoryCache()
         }
     }
 
     override fun onDestroy() {
         serviceScope.cancel()
+        bitmapLoader?.shutdown()
+        bitmapLoader = null
         if (isScreenOffReceiverRegistered) {
             try {
                 unregisterReceiver(screenOffReceiver)
